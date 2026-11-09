@@ -547,6 +547,12 @@ svg{display:block}
 .sb-local.warn i{background:#E9A33C}
 .sb-local.err i{background:#E5714B}
 .sb-local.ok i{background:#6FBF9B}
+.sb-quote{
+  flex:1 1 auto;min-width:0;padding:0 16px;text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  opacity:.8;transition:opacity .26s ease;
+}
+.sb-quote.is-fading{opacity:0}
 
 /* ============ 通用列表 / 表单 ============ */
 .field{margin-bottom:13px}

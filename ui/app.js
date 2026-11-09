@@ -1862,6 +1862,38 @@
     return n;
   }
 
+  // 状态栏语录：仅 Windows 显示，每 2 分钟随机换一条；想换句子只改下面这个数组
+  const QUOTES = [
+    '冲就行了，真别想太多，越想越纠结越犹豫。',
+    '跟扫兴的人在一起，永远也无法得到有用的情绪价值。'
+  ];
+  const IS_WIN = /Windows NT/i.test(navigator.userAgent) ||
+    !!(navigator.userAgentData && navigator.userAgentData.platform === 'Windows');
+  let quoteIdx = Math.floor(Math.random() * QUOTES.length);
+
+  function quoteHTML() {
+    if (!IS_WIN) return '';
+    const q = QUOTES[quoteIdx];
+    return `<div class="sb-quote" id="sbQuote" title="${esc(q)}">${esc(q)}</div>`;
+  }
+
+  function nextQuote() {
+    if (!IS_WIN || QUOTES.length < 2) return;
+    let n = quoteIdx;
+    while (n === quoteIdx) n = Math.floor(Math.random() * QUOTES.length);
+    quoteIdx = n;
+    const el = document.getElementById('sbQuote');
+    if (!el) return; // 重绘期间：下次 render 直接用新句子
+    el.classList.add('is-fading');
+    setTimeout(() => {
+      const cur = document.getElementById('sbQuote');
+      if (!cur) return;
+      cur.textContent = QUOTES[quoteIdx];
+      cur.title = QUOTES[quoteIdx];
+      cur.classList.remove('is-fading');
+    }, 260);
+  }
+
   // 状态栏右侧的同步提示：只在同步结束后局部刷新，不整页重绘
   function syncBadge() {
     const pend = pendingSyncCount();
@@ -1891,6 +1923,7 @@
       <div class="stat">戒除连续 <b>${quit ? quitStreak(quit) : 0}</b> 天</div>
       <span class="dot-sep"></span>
       <div class="stat"><b>${st.notes}</b> 条琐事</div>
+      ${quoteHTML()}
       <div class="sb-right">
         <span class="sb-local ${badge.cls}" title="${esc(badge.text)}"><i></i>${esc(badge.text)}</span>
         <button class="btn sm" data-act="summary">今日小结</button>
@@ -4528,6 +4561,7 @@
   });
 
   // 启动
+  if (IS_WIN) setInterval(nextQuote, 120000);
   applyTheme(currentThemeId(), false);
   const qs = new URLSearchParams(location.search);
   if (qs.get('anim') === 'off') document.documentElement.classList.add('no-anim');
