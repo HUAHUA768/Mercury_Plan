@@ -1866,7 +1866,9 @@
   // 状态栏语录：仅 Windows 显示，每 2 分钟随机换一条；想换句子只改下面这个数组
   const QUOTES = [
     '冲就行了，真别想太多，越想越纠结越犹豫。',
-    '跟扫兴的人在一起，永远也无法得到有用的情绪价值。'
+    '跟扫兴的人在一起，永远也无法得到有用的情绪价值。',
+    '多反思生活中消耗自己的人和事',
+    '王者荣耀的虚假成功让你嫌弃现实中长期努力的平淡'
   ];
   const IS_WIN = /Windows NT/i.test(navigator.userAgent) ||
     !!(navigator.userAgentData && navigator.userAgentData.platform === 'Windows');

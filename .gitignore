@@ -118,3 +118,6 @@ $RECYCLE.BIN/
 
 # Local docs
 /docs/
+
+# Agent 项目规则（本地私有，不提交）
+/AGENTS.md
