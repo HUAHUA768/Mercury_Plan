@@ -548,7 +548,7 @@ svg{display:block}
 .sb-local.err i{background:#E5714B}
 .sb-local.ok i{background:#6FBF9B}
 .sb-quote{
-  flex:1 1 auto;min-width:0;padding:0 16px;text-align:center;
+  flex:1 1 auto;min-width:0;padding:0 16px;text-align:center;font-size:12.5px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   opacity:.8;transition:opacity .26s ease;
 }
@@ -918,6 +918,12 @@ svg{display:block}
 /* 子孙层级叠得深，行高只有 37px，按比例收一点 */
 .tree-row .row-x{width:32px;height:32px;margin-right:-4px}
 .tree-row .row-x svg{width:24px;height:24px}
+/* 改名入口：和删除按钮并排，悬停时用琥珀色和删除区分开 */
+.card-x.card-edit{right:46px}
+.pcard-top,.wish-top,.hobby-top{padding-right:86px}
+.hobby-card:hover .card-x,.hobby-card:focus-within .card-x{opacity:1;pointer-events:auto}
+.row-edit:hover,.card-edit:hover,.wish-item-edit:hover{background:hsl(38 90% 60% / .14);color:var(--amber-2)}
+.sub-row .row-edit,.tree-row .row-edit{margin-left:0;margin-right:0}
 /* 习惯行多出来的一列放删除按钮：默认 0 宽，悬停时让出位置 */
 .hrow{grid-template-columns:minmax(0,1fr) 172px 74px 104px 0px}
 .hrow-x{display:flex;justify-content:flex-end;margin-left:-8px;position:relative;z-index:1}
@@ -1031,7 +1037,7 @@ svg{display:block}
 /* ============ 日常记录 ============ */
 .routine-list{display:flex;flex-direction:column;gap:8px}
 .rrow{
-  display:grid;grid-template-columns:minmax(0,1fr) 138px 66px 92px 36px;
+  display:grid;grid-template-columns:minmax(0,1fr) 138px 66px 92px 76px;
   align-items:center;gap:14px;padding:11px 14px;
   border-radius:12px;border:1px solid var(--line);background:var(--surface);
   transition:border-color .15s;
@@ -1138,6 +1144,8 @@ svg{display:block}
 .sync-mark.pending svg{animation:sync-spin 1.15s linear infinite}
 @keyframes sync-spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 .memo-paper{padding:24px 28px 30px;min-height:440px}
+/* 展示状态也能选中标题和正文（body 默认 user-select:none） */
+.memo-doc-head h2,.md-body{user-select:text}
 .memo-doc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding-bottom:14px;margin-bottom:18px;border-bottom:1px dashed var(--dash)}
 .memo-doc-head h2{font-size:19px;font-weight:600;margin:0 0 5px;letter-spacing:-.015em;line-height:1.35;word-break:break-word}
 .memo-meta{display:flex;align-items:center;gap:8px;font-size:10.5px;color:var(--text-3)}

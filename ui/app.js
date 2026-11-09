@@ -67,6 +67,7 @@
     droplet: '<path d="M12 3.2s5.4 6.2 5.4 9.7a5.4 5.4 0 11-10.8 0C6.6 9.4 12 3.2 12 3.2z"/>',
     book: '<path d="M4 4.6A2.6 2.6 0 016.6 2H20v17.4H6.6A2.6 2.6 0 004 22V4.6z"/><path d="M4 19.4A2.6 2.6 0 016.6 16.8H20"/>',
     note: '<path d="M6 3.2h8.2L19 7.9v12.9H6z"/><path d="M14 3.4v4.7h4.8"/><path d="M9 12.2h6M9 15.7h4"/>',
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>',
     eye: '<path d="M2.6 12S6 6.4 12 6.4 21.4 12 21.4 12 18 17.6 12 17.6 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.8"/>',
     run: '<circle cx="15.2" cy="4.6" r="1.9"/><path d="M9 21l2.4-5.2 3-1.8-2-4-2.8 1L7 14"/><path d="M14.4 14l2.4 3 .6 4"/>',
     moon: '<path d="M20 14.6A8.1 8.1 0 019.4 4a8.5 8.5 0 1010.6 10.6z"/>',
@@ -2046,6 +2047,7 @@
           <span class="check">${icon('check', 11)}</span>
           <span class="time">${timeLabel(t.time)}</span>
           <span class="t-title">${esc(t.title)}</span>
+          ${renameBtn({coll:'tasks', id:t.id, field:'title'})}
           <button class="row-x" data-act="task-del" data-id="${t.id}" title="删除这条待办">${icon('trash', 26)}</button>
         </div>`;
       });
@@ -2076,6 +2078,7 @@
         h += `<div class="note">
           <span class="n-time">${n.time || ''}</span>
           <span class="n-text">${esc(n.text)}${n.tag ? `<span class="tag">#${esc(n.tag)}</span>` : ''}</span>
+          ${renameBtn({coll:'trivia', id:n.id, field:'text'})}
           <button class="row-x" data-act="note-del" data-id="${n.id}" title="删除这条琐事">${icon('trash', 26)}</button>
         </div>`;
       });
@@ -2282,6 +2285,7 @@
         ${g ? `<span class="chip">${esc(g.title)}</span>` : ''}
         ${when ? `<span class="mono nowrap">${when}</span>` : ''}
       </span>
+      ${renameBtn({coll:'tasks', id:t.id, field:'title'})}
       <button class="row-x" data-act="task-del" data-id="${t.id}" title="删除这条待办">${icon('trash', 26)}</button>
     </div>`;
   }
@@ -2332,6 +2336,7 @@
         <div class="kv"><span class="k">关联项目</span><span class="v">${path.some(x => x.id === 'g2') ? '水星计划 · Windows 版' : '—'}</span></div>`;
 
       h += `<div class="mt14" style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" data-act="rename-edit" data-coll="goals" data-id="${root.id}" data-field="title">${icon('pen', 14)} 改名</button>
         <button class="btn btn-amber" data-act="goal-add" data-id="${root.id}">${icon('plus', 14)} 添加子项</button>
         <button class="btn" data-act="goal-schedule" data-id="${root.id}">${icon('cal', 14)} 排进今天</button>
         <button class="btn" data-act="goal-done" data-id="${root.id}">${root.status === 'done' ? '重新打开' : '标记完成'}</button>
@@ -2346,6 +2351,7 @@
             <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.title)}</span>
             <span class="tree-pct">${goalProgress(c)}%</span>
             <button class="btn sm" data-act="goal-schedule" data-id="${c.id}">排期</button>
+            ${renameBtn({coll:'goals', id:c.id, field:'title'})}
             <button class="row-x" data-act="goal-del" data-id="${c.id}" data-parent="${root.id}" title="删除这个子项">${icon('trash', 26)}</button>
           </div>`;
         });
@@ -2373,6 +2379,7 @@
       <span class="tree-dot" style="background:${STATUS[g.status].color}"></span>
       <span class="tree-name">${esc(g.title)}</span>
       <span class="tree-progress"><span class="mini-bar"><i style="width:${pct}%"></i></span><span class="tree-pct">${pct}%</span></span>
+      ${renameBtn({coll:'goals', id:g.id, field:'title'})}
       <button class="row-x" data-act="goal-del" data-id="${g.id}" data-parent="${g.parentId || ''}" title="删除${g.parentId ? '这个子项' : '这个目标'}">${icon('trash', 12)}</button>
     </div>`;
     if (open && kids.length) kids.forEach(k => { h += treeRows(k, depth + 1); });
@@ -2395,6 +2402,7 @@
     list.forEach(p => {
       const stCls = p.status === 'ing' ? 'ing' : p.status === 'pause' ? 'pause' : 'done';
       h += `<article class="pcard" data-act="open-project" data-id="${p.id}">
+        ${renameBtn({coll:'projects', id:p.id, field:'name', card:true})}
         <button class="card-x" data-act="project-del" data-id="${p.id}" title="删除这个项目">${icon('trash', 26)}</button>
         <div class="pcard-top">
           <span class="pdot-lg" style="background:${p.color};color:${p.color}"></span>
@@ -2503,6 +2511,7 @@
         h += `<div class="wish-item${it.done ? ' on' : ''}" data-act="wish-item-toggle" data-id="${w.id}" data-iid="${it.id}" title="${it.done ? '取消勾选' : '标记这一步做完'}">
           <span class="check${it.done ? ' on' : ''}" style="width:14px;height:14px${it.done ? ';background:var(--amber);border-color:var(--amber)' : ''}">${icon('check', 9)}</span>
           <span class="wish-item-t">${esc(it.title)}</span>
+          ${renameBtn({coll:'wishes', id:w.id, field:'title', sub:'items', iid:it.id, tiny:true})}
           <button class="wish-item-x" data-act="wish-item-del" data-id="${w.id}" data-iid="${it.id}" title="删掉这一步">${icon('x', 12)}</button>
         </div>`;
       });
@@ -2530,6 +2539,7 @@
     h += `<div class="grid-cards">`;
     want.forEach(w => {
       h += `<article class="wish-card">
+        ${renameBtn({coll:'wishes', id:w.id, field:'name', card:true})}
         <button class="card-x" data-act="wish-del" data-id="${w.id}" title="删除这个心愿">${icon('trash', 26)}</button>
         <div class="wish-top">
           ${stars(w.want)}
@@ -2550,7 +2560,8 @@
       h += `<div class="page-sub" style="margin:24px 0 10px;color:var(--text-3)">已实现 · ${done.length}</div><div class="grid-cards">`;
       done.forEach(w => {
         h += `<article class="wish-card is-done">
-          <button class="card-x" data-act="wish-del" data-id="${w.id}" title="删除这个心愿">${icon('trash', 26)}</button>
+          ${renameBtn({coll:'wishes', id:w.id, field:'name', card:true})}
+        <button class="card-x" data-act="wish-del" data-id="${w.id}" title="删除这个心愿">${icon('trash', 26)}</button>
           <div class="wish-top">${stars(w.want)}<span class="chip">已实现</span></div>
           <h3>${esc(w.name)}</h3>
           ${w.price ? `<div class="wish-price mono">¥${w.price.toLocaleString()}</div>` : ''}
@@ -2627,6 +2638,7 @@
         h += `<div class="trivia-row">
           <span class="tr-time">${t.time || ''}</span>
           <span class="tr-text">${esc(t.text)}${t.tag ? `<span class="tag">#${esc(t.tag)}</span>` : ''}</span>
+          ${renameBtn({coll:'trivia', id:t.id, field:'text'})}
           <button class="row-x" data-act="note-del" data-id="${t.id}" title="删除这条琐事">${icon('trash', 26)}</button>
         </div>`;
       });
@@ -2778,6 +2790,28 @@
 
   function memoWords(s) { return String(s || '').replace(/\s/g, '').length; }
 
+  // 复制文本：优先剪贴板 API，不可用时退回临时 textarea
+  function copyText(text) {
+    const ok = () => toast('已复制全文');
+    const bad = () => toast('复制失败，可以选中文字后按 Ctrl+C');
+    const legacy = () => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      let done = false;
+      try { done = document.execCommand('copy'); } catch (e) { done = false; }
+      document.body.removeChild(ta);
+      return done;
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(ok, () => { if (legacy()) ok(); else bad(); });
+    } else if (legacy()) ok();
+    else bad();
+  }
+
   function viewMemos() {
     const list = S.memos.slice().sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')));
     if (list.length && !list.some(m => m.id === S.ui.memoId)) S.ui.memoId = list[0].id;
@@ -2815,6 +2849,7 @@
           <div class="memo-meta"><span>${memoTime(cur.updated)}</span><span class="dot-sep"></span><span>${memoWords(cur.content)} 字</span>${syncMark('memos', cur)}</div>
         </div>
         <div class="memo-ops">
+          <button class="btn sm" data-act="memo-copy" data-id="${cur.id}" title="复制整篇 Markdown 到剪贴板">${icon('copy', 13)} 复制全文</button>
           <button class="btn sm" data-act="memo-edit" data-id="${cur.id}">${icon('pen', 13)} 编辑</button>
           <button class="btn sm" data-act="memo-del" data-id="${cur.id}" title="删除这篇笔记">${icon('trash', 13)}</button>
         </div>
@@ -2888,7 +2923,7 @@
       <div class="rrow-act">
         <button class="btn sm ${urgent ? 'btn-amber' : ''}" data-act="routine-log" data-id="${r.id}">记一次</button>
       </div>
-      <div class="rrow-x"><button class="row-x" data-act="routine-del" data-id="${r.id}" title="删除这个事项">${icon('trash', 26)}</button></div>
+      <div class="rrow-x">${renameBtn({coll:'routines', id:r.id, field:'name'})}<button class="row-x" data-act="routine-del" data-id="${r.id}" title="删除这个事项">${icon('trash', 26)}</button></div>
     </div>`;
   }
 
@@ -3022,6 +3057,7 @@
     list.forEach(hb => {
       const st = hobbyStats(hb);
       h += `<article class="hobby-card">
+        ${renameBtn({coll:'hobbies', id:hb.id, field:'name', card:true})}
         <button class="card-x" data-act="hobby-del" data-id="${hb.id}" title="删除这个爱好">${icon('trash', 26)}</button>
         <div class="hobby-top">
           <span class="hobby-ico">${icon(hb.icon || 'heart', 15)}</span>
@@ -3052,6 +3088,7 @@
         <div class="dh-kicker">兴趣爱好${hb.tag ? ' · ' + esc(hb.tag) : ''}</div>
         <h2>${esc(hb.name)}</h2>
       </div>
+      ${renameBtn({coll:'hobbies', id:hb.id, field:'name', icon:true, drawer:'hobby'})}
       <button class="icon-btn" data-act="drawer-close">${icon('x', 16)}</button>
     </div><div class="drawer-body">`;
 
@@ -3078,6 +3115,7 @@
             <div class="log-date">${fmtMDW(l.date)}<span>${relLabel(l.date)}${l.minutes ? ` · ${l.minutes} 分钟` : ''}</span></div>
             ${l.note ? `<div class="log-note">${esc(l.note)}</div>` : ''}
           </div>
+          ${renameBtn({coll:'hobbies', id:hb.id, field:'note', sub:'logs', iid:l.id, drawer:'hobby'})}
           <button class="row-x" data-act="hobby-log-del" data-id="${l.id}" data-rid="${hb.id}" title="删除这条记录">${icon('trash', 26)}</button>
         </div>`;
       });
@@ -3254,6 +3292,7 @@
         <div class="dh-kicker">项目 · ${PROJECT_STATUS[p.status]}</div>
         <h2>${esc(p.name)}</h2>
       </div>
+      ${renameBtn({coll:'projects', id:p.id, field:'name', icon:true, drawer:'project'})}
       <button class="icon-btn" data-act="drawer-close">${icon('x', 16)}</button>
     </div><div class="drawer-body">`;
 
@@ -3313,6 +3352,7 @@
         <div class="dh-kicker">日常记录${r.cycleDays ? ' · 约 ' + r.cycleDays + ' 天一次' : ' · 不设周期'}</div>
         <h2>${esc(r.name)}</h2>
       </div>
+      ${renameBtn({coll:'routines', id:r.id, field:'name', icon:true, drawer:'routine'})}
       <button class="icon-btn" data-act="drawer-close">${icon('x', 16)}</button>
     </div><div class="drawer-body">`;
 
@@ -3347,6 +3387,7 @@
             ${l.note ? `<div class="log-note">${esc(l.note)}</div>` : ''}
             ${l.next ? `<div class="log-next">当时说下次 ${fmtMD(l.next)}</div>` : ''}
           </div>
+          ${renameBtn({coll:'routines', id:r.id, field:'note', sub:'logs', iid:l.id, drawer:'routine'})}
           <button class="row-x" data-act="routine-log-del" data-id="${l.id}" data-rid="${r.id}" title="删除这条记录">${icon('trash', 26)}</button>
         </div>`;
       });
@@ -3361,12 +3402,22 @@
     layer.innerHTML = html;
     layer.hidden = false;
     layer.onclick = e => { if (e.target === layer) closeModal(); };
+    // 创建类弹窗：输入框里按回车 = 点「创建」
+    layer.onkeydown = e => {
+      if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target.tagName !== 'INPUT') return;
+      const btn = layer.querySelector('[data-act$="-create"], [data-act="rename-save"]');
+      if (!btn) return;
+      e.preventDefault();
+      btn.click();
+    };
     const inp = layer.querySelector('input,textarea');
     if (inp) setTimeout(() => inp.focus(), 40);
   }
   function closeModal() {
     const l = document.getElementById('modalLayer');
     l.hidden = true;
+    l.onkeydown = null;
     l.innerHTML = '';
   }
   function modalShell(title, sub, body, foot) {
@@ -3590,6 +3641,48 @@
        <button class="btn btn-ghost" data-act="m-close">取消</button>
        <button class="btn btn-amber" data-act="project-next-save" data-id="${p.id}">保存</button>`));
     setTimeout(() => { const el = document.getElementById('pnNext'); if (el) el.focus(); }, 40);
+  }
+
+  // ---------- 通用改名 ----------
+  // 顶层条目：data-coll + data-id + data-field；嵌套子项再加 data-sub + data-iid
+  const RENAME_LABEL = {
+    tasks: '待办', trivia: '琐事', goals: '目标', projects: '项目',
+    wishes: '心愿', routines: '日常事项', hobbies: '兴趣爱好'
+  };
+  function renameTarget(coll, id, sub, iid) {
+    const parent = (S[coll] || []).find(x => x.id === id);
+    if (!parent) return null;
+    if (!sub) return parent;
+    return (Array.isArray(parent[sub]) ? parent[sub] : []).find(x => x.id === iid) || null;
+  }
+  function renameBtn(o) {
+    const cls = o.tiny ? 'wish-item-x wish-item-edit' : o.icon ? 'icon-btn' : o.card ? 'card-x card-edit' : 'row-x row-edit';
+    const sz = o.tiny ? 12 : o.icon ? 16 : 26;
+    const data = `data-act="rename-edit" data-coll="${o.coll}" data-id="${esc(o.id)}" data-field="${o.field}"` +
+      (o.sub ? ` data-sub="${o.sub}" data-iid="${esc(o.iid)}"` : '') +
+      (o.drawer ? ` data-drawer="${o.drawer}"` : '');
+    return `<button class="${cls}" ${data} title="改名">${icon('pen', sz)}</button>`;
+  }
+  function openRename(coll, id, field, sub, iid, drawer) {
+    const obj = renameTarget(coll, id, sub, iid);
+    if (!obj) return;
+    const label = sub === 'items' ? '心愿子项' : sub === 'logs' ? '记录内容' : (RENAME_LABEL[coll] || '条目');
+    const val = String(obj[field] == null ? '' : obj[field]);
+    const data = `data-coll="${esc(coll)}" data-id="${esc(id)}" data-field="${esc(field)}" data-sub="${esc(sub || '')}" data-iid="${esc(iid || '')}" data-drawer="${esc(drawer || '')}"`;
+    openModal(modalShell('改名', `改完立即生效，${label}的其他内容不变。`,
+      `<div class="field"><label>${label}</label><input class="input" id="rnValue" value="${esc(val)}" placeholder="写个新名字"></div>`,
+      `<button class="btn btn-ghost" data-act="m-close">取消</button>
+       <button class="btn btn-amber" data-act="rename-save" ${data}>保存</button>`));
+    setTimeout(() => { const inp = document.getElementById('rnValue'); if (inp) inp.select(); }, 45);
+  }
+  // 回收站靠标题快照挂回关联，改名时同步快照，避免以后恢复挂不回去
+  function syncTrashName(coll, oldV, newV) {
+    if (!oldV || oldV === newV) return;
+    (S.trash || []).forEach(e => {
+      if (!e.items) return;
+      if (coll === 'tasks') (e.items.unlinked || []).forEach(link => { if (link.title === oldV) link.title = newV; });
+      if (coll === 'goals') (e.path || []).forEach(p => { if (p.title === oldV) p.title = newV; });
+    });
   }
 
   function openSettings() {
@@ -3871,6 +3964,12 @@
         if (S.ui.memoId === id) break;
         S.ui.memoId = id; save(); render(false); break;
       case 'memo-edit': openMemoEditor(id); break;
+      case 'memo-copy': {
+        const m = memoById(id) || memoById(S.ui.memoId);
+        if (!m || !String(m.content || '').trim()) { toast('这篇笔记还没有内容'); break; }
+        copyText(m.content);
+        break;
+      }
       case 'memo-del': {
         const memo = memoById(id);
         if (!memo) break;
@@ -4302,6 +4401,30 @@
         S.ui.cursor = el.dataset.date;
         S.ui.calMonth = el.dataset.date.slice(0, 7);
         save(); render(true);
+        break;
+      }
+
+      case 'rename-edit':
+        openRename(el.dataset.coll, id, el.dataset.field, el.dataset.sub, el.dataset.iid, el.dataset.drawer);
+        break;
+      case 'rename-save': {
+        const inp = document.getElementById('rnValue');
+        const v = inp ? inp.value.trim() : '';
+        if (!v) { toast('名字不能为空'); break; }
+        const d = el.dataset;
+        const obj = renameTarget(d.coll, id, d.sub, d.iid);
+        if (!obj) break;
+        const oldV = String(obj[d.field] == null ? '' : obj[d.field]);
+        if (oldV === v) { closeModal(); break; }
+        obj[d.field] = v;
+        syncTrashName(d.coll, oldV, v);
+        save(); closeModal(); render(false);
+        if (drawerOpen()) {
+          if (d.drawer === 'project') drawerProject(id);
+          else if (d.drawer === 'routine') drawerRoutine(id);
+          else if (d.drawer === 'hobby') drawerHobby(id);
+        }
+        toast('已改名');
         break;
       }
 
