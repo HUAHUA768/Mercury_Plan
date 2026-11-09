@@ -498,7 +498,8 @@
     }));
     if (prev) {
       Object.keys(prev).forEach(key => {
-        if (!next[key] && !S.meta.tomb[key]) { S.meta.tomb[key] = t; changed = true; }
+        // 每次删除都要刷新墓碑；已有旧墓碑时跳过会让第二次删除永远失效
+        if (!next[key]) { S.meta.tomb[key] = t; changed = true; }
       });
     }
     syncBase = next;
@@ -855,9 +856,9 @@
   const SYNC_BEFORE_KEY = 'mercury.sync.before';
   const SYNC_GAP = 20000;        // 两次自动同步之间的最小间隔
   const SYNC_DEBOUNCE = 6000;    // 改动停下多久后自动上传
-  // 墓碑容差：另一台设备把已删条目重新打了时间戳（ut 比墓碑稍微新一点）时，
-  // 不能当成「更新」收回来，否则这条会永远删不掉。墓碑后 10 分钟内一律按删除处理。
-  const TOMB_GRACE = 10 * 60 * 1000;
+  // 墓碑就是删除意图：另一台设备把已删的旧副本重新打了 ut（隔多久都一样），
+  // 不能当成「更新」收回来，否则这条会永远删不掉。
+  // 例外只有在墓碑之后明确从回收站恢复的条目，rv 记的是恢复时刻。
   let syncTimer = null;
   let syncReady = false;
   let syncing = false;
@@ -946,7 +947,9 @@
         }
         const t = tomb[coll + ':' + id] || 0;
         const ut = Number(item.ut) || 0;
-        if (t && (t >= ut || (ut - t <= TOMB_GRACE && !item.rv))) {
+        const revivedAt = Number(item.rv) || 0;
+        // 只有「在墓碑之后明确恢复」的条目能盖过删除（旧的 rv=1 是永久标记，不再放行）
+        if (t && !(revivedAt > t && ut > t)) {
           stats.deleted++;
           // 墓碑推进到条目之后：否则对方每次同步都把这条当「更新」送回来，永远删不干净
           const nx = Math.max(t, ut + 1);
@@ -999,7 +1002,12 @@
     const lu = Number(localS.meta && localS.meta.ut) || 0;
     const ru = Number(remoteS && remoteS.meta && remoteS.meta.ut) || 0;
     out.meta.ut = Math.max(lu, ru);
-    // 让本机后续产生的 ut 高于已知墓碑，恢复/编辑才能真正盖过删除
+    // 远端独有条目可能带着更大的 ut，一并纳入基准：
+    // 保证之后删除打出的墓碑一定压得住这条，恢复/编辑的 ut 也能盖过墓碑
+    SYNC_COLLECTIONS.forEach(coll => (out[coll] || []).forEach(it => {
+      const u = Number(it && it.ut) || 0;
+      if (u > maxSeenUt) maxSeenUt = u;
+    }));
     Object.keys(out.meta.tomb).forEach(k => {
       const v = Number(out.meta.tomb[k]) || 0;
       if (v > maxSeenUt) maxSeenUt = v;
@@ -1354,7 +1362,8 @@
       const iid = k.slice(cut + 1);
       delete S.meta.tomb[k];
       const it = (S[coll] || []).find(x => x && String(x.id) === iid);
-      if (it) { it.ut = nextUt(); it.rv = 1; }
+      // rv 记恢复时刻，只有晚于墓碑的恢复才能盖过另一台设备留下的删除
+      if (it) { it.ut = nextUt(); it.rv = it.ut; }
     });
     save();
     return true;
