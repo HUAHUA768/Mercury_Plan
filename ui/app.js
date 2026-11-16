@@ -2545,8 +2545,9 @@
     const v = clamp(Math.round(Number(n) || 3), 1, 5);
     return (WISH_LEVELS.find(([k]) => k === v) || WISH_LEVELS[2])[1];
   }
-  function wishWantOpts() {
-    return WISH_LEVELS.map(([v, t]) => `<option value="${v}"${v === 3 ? ' selected' : ''}>${'★'.repeat(v)} ${t}</option>`).join('');
+  function wishWantOpts(cur) {
+    const sel = clamp(Math.round(Number(cur) || 3), 1, 5);
+    return WISH_LEVELS.map(([v, t]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${'★'.repeat(v)} ${t}</option>`).join('');
   }
 
   // 心愿下面还可以拆子项：拆到能马上动手那一步
@@ -2589,7 +2590,7 @@
     h += `<div class="grid-cards">`;
     want.forEach(w => {
       h += `<article class="wish-card">
-        ${renameBtn({coll:'wishes', id:w.id, field:'name', card:true})}
+        <button class="card-x card-edit" data-act="wish-edit" data-id="${w.id}" title="编辑这个心愿">${icon('pen', 26)}</button>
         <button class="card-x" data-act="wish-del" data-id="${w.id}" title="删除这个心愿">${icon('trash', 26)}</button>
         <div class="wish-top">
           ${stars(w.want)}
@@ -2610,7 +2611,7 @@
       h += `<div class="page-sub" style="margin:24px 0 10px;color:var(--text-3)">已实现 · ${done.length}</div><div class="grid-cards">`;
       done.forEach(w => {
         h += `<article class="wish-card is-done">
-          ${renameBtn({coll:'wishes', id:w.id, field:'name', card:true})}
+          <button class="card-x card-edit" data-act="wish-edit" data-id="${w.id}" title="编辑这个心愿">${icon('pen', 26)}</button>
         <button class="card-x" data-act="wish-del" data-id="${w.id}" title="删除这个心愿">${icon('trash', 26)}</button>
           <div class="wish-top">${stars(w.want)}<span class="chip">已实现</span></div>
           <h3>${esc(w.name)}</h3>
@@ -3627,6 +3628,19 @@
        <button class="btn btn-amber" data-act="wish-create">加入清单</button>`));
   }
 
+  function openWishEditor(id) {
+    const w = S.wishes.find(x => x.id === id);
+    if (!w) return;
+    openModal(modalShell('编辑心愿', '名称、预算、想要程度、备注都能改，拆好的步骤不会丢。',
+      `<div class="field"><label>名称</label><input class="input" id="weName" value="${esc(w.name)}" placeholder="例：一台 3D 打印机"></div>
+       <div class="field"><label>预算（可留空）</label><input class="input" id="wePrice" type="number" min="0" value="${w.price || ''}" placeholder="2499"></div>
+       <div class="field"><label>想要程度</label><select class="input" id="weWant">${wishWantOpts(w.want)}</select></div>
+       <div class="field"><label>备注（可选）</label><textarea class="input" id="weNote" rows="2" placeholder="例：先等评测出来，别做第一批小白鼠">${esc(w.note || '')}</textarea></div>`,
+      `<button class="btn btn-ghost" data-act="m-close">取消</button>
+       <button class="btn btn-amber" data-act="wish-save" data-id="${w.id}">保存</button>`));
+    setTimeout(() => { const el = document.getElementById('weName'); if (el) el.select(); }, 45);
+  }
+
   function openNewRoutine() {
     openModal(modalShell('新日常事项', '隔一阵就要做一次的事，比如洗浴巾、换床单、给猫剪指甲。',
       `<div class="field"><label>事项名称</label><input class="input" id="nrName" placeholder="例：洗浴巾"></div>
@@ -4442,6 +4456,7 @@
       }
 
       case 'wish-new': openNewWish(); break;
+      case 'wish-edit': openWishEditor(id); break;
       case 'wish-item-add': {
         const w = S.wishes.find(x => x.id === id);
         if (!w) break;
@@ -4609,6 +4624,24 @@
         S.wishes.push({ id: uid('w'), name: name.trim(), price, want, status: 'want', note: '', items: steps });
         save(); closeModal(); render(false);
         toast(steps.length ? `已加入心愿清单，拆了 ${steps.length} 步` : '已加入心愿清单');
+        break;
+      }
+      case 'wish-save': {
+        const w = S.wishes.find(x => x.id === id);
+        if (!w) break;
+        const name = ((document.getElementById('weName') || {}).value || '').trim();
+        if (!name) { toast('名称不能为空'); break; }
+        w.name = name;
+        w.price = Math.max(0, Number((document.getElementById('wePrice') || {}).value || 0));
+        w.want = clamp(Number((document.getElementById('weWant') || {}).value || 3), 1, 5);
+        w.note = ((document.getElementById('weNote') || {}).value || '').trim();
+        // 回收站里按标题快照展示，改名后同步一下
+        (S.trash || []).forEach(e => {
+          if (e.kind !== 'wish' || !e.items || !e.items.wishes) return;
+          if (e.items.wishes.some(x => x && x.id === w.id)) e.title = w.name;
+        });
+        save(); closeModal(); render(false);
+        toast(`已更新 <b>${esc(w.name)}</b>`);
         break;
       }
       case 'ach-create': {
