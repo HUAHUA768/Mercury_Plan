@@ -2539,6 +2539,16 @@
   }
 
   // ---------- 心愿 ----------
+  // 想要程度：新建弹窗和卡片标签共用这一处
+  const WISH_LEVELS = [[5, '想到睡不着'], [4, '很想要'], [3, '想要'], [2, '有点想'], [1, '随缘']];
+  function wishWantText(n) {
+    const v = clamp(Math.round(Number(n) || 3), 1, 5);
+    return (WISH_LEVELS.find(([k]) => k === v) || WISH_LEVELS[2])[1];
+  }
+  function wishWantOpts() {
+    return WISH_LEVELS.map(([v, t]) => `<option value="${v}"${v === 3 ? ' selected' : ''}>${'★'.repeat(v)} ${t}</option>`).join('');
+  }
+
   // 心愿下面还可以拆子项：拆到能马上动手那一步
   function wishSubsHtml(w) {
     const items = w.items || [];
@@ -2583,7 +2593,7 @@
         <button class="card-x" data-act="wish-del" data-id="${w.id}" title="删除这个心愿">${icon('trash', 26)}</button>
         <div class="wish-top">
           ${stars(w.want)}
-          <span class="chip">想要</span>
+          <span class="chip">${wishWantText(w.want)}</span>
         </div>
         <h3>${esc(w.name)}</h3>
         ${w.price ? `<div class="wish-price mono">¥${w.price.toLocaleString()}</div>` : ''}
@@ -3610,7 +3620,7 @@
       `<div class="field"><label>名称</label><input class="input" id="nwName" placeholder="例：一台 3D 打印机"></div>
        <div class="field"><label>预算（可留空）</label><input class="input" id="nwPrice" type="number" min="0" placeholder="2499"></div>
        <div class="field"><label>想要程度</label>
-         <select class="input" id="nwWant"><option value="5">★★★★★ 想到睡不着</option><option value="4">★★★★ 很想要</option><option value="3" selected>★★★ 想要</option><option value="2">★★ 有点想</option><option value="1">★ 随缘</option></select>
+         <select class="input" id="nwWant">${wishWantOpts()}</select>
        </div>
        <div class="field"><label>拆成几步（可选，一行一步）</label><textarea class="input" id="nwSteps" rows="3" placeholder="例：查评测&#10;看线下有没有现货&#10;攒够钱"></textarea></div>`,
       `<button class="btn btn-ghost" data-act="m-close">取消</button>
