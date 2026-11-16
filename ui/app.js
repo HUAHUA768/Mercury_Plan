@@ -2207,7 +2207,7 @@
     const st = statsOn(k);
     const od = overdueTasks();
     const doneAll = S.tasks.filter(t => t.done);
-    const isDay = S.ui.taskView !== 'list';
+    const isDay = S.ui.taskView === 'day';
 
     let h = `<div class="page-head">
       <div>
@@ -2218,7 +2218,7 @@
         ${doneAll.length ? `<button class="btn btn-ghost" data-act="clean-done">${icon('trash', 14)} 清理已完成 ${doneAll.length}</button>` : ''}
         <div class="seg">
           <button class="${isDay ? 'on' : ''}" data-act="task-view" data-view="day">日视图</button>
-          <button class="${isDay ? '' : 'on'}" data-act="task-view" data-view="list">清单</button>
+          <button class="${isDay ? '' : 'on'}" data-act="task-view" data-view="board">三列</button>
         </div>
       </div>
     </div>`;
@@ -2255,24 +2255,61 @@
         h += `</section>`;
       }
     } else {
-      const groups = [
-        { label: '已逾期', showDate: true, items: S.tasks.filter(t => !t.done && t.date < TODAY_K).sort((a, b) => a.date.localeCompare(b.date)) },
-        { label: '今天', showDate: false, items: S.tasks.filter(t => !t.done && t.date === TODAY_K) },
-        { label: '明天', showDate: false, items: S.tasks.filter(t => !t.done && t.date === iso(shift(TODAY, 1))) },
-        { label: '以后', showDate: true, items: S.tasks.filter(t => !t.done && t.date > iso(shift(TODAY, 1))) },
-        { label: '已完成', showDate: true, items: S.tasks.filter(t => t.done).sort((a, b) => b.date.localeCompare(a.date)) }
-      ];
-      h += `<section class="card" style="padding:8px 10px">`;
-      groups.forEach(g => {
-        if (!g.items.length) return;
-        h += `<div class="task-group"><div class="task-group-title">${g.label}<span>${g.items.length}</span></div>`;
-        g.items.forEach(t => { h += taskListRow(t, g.showDate, false); });
-        h += `</div>`;
-      });
-      if (!S.tasks.length) h += `<div class="card-empty" style="padding:38px">还没有任何待办。</div>`;
-      h += `</section>`;
+      h += taskBoard(ts);
     }
     return h;
+  }
+
+  // 三列看板：只放当前选中日期的任务，未开始 / 正在做 / 已完成
+  function taskBoard(ts) {
+    const cols = [
+      { id: 'todo', label: '未开始', items: ts.filter(t => !t.done && !t.doing) },
+      { id: 'doing', label: '正在做', items: ts.filter(t => !t.done && t.doing) },
+      { id: 'done', label: '已完成', items: ts.filter(t => t.done) }
+    ];
+    const empty = { todo: '这一天还没有待办', doing: '点「开始」把要做的事挪过来', done: '还没有完成的任务' };
+    let h = `<div class="board">`;
+    cols.forEach(c => {
+      h += `<section class="board-col">
+        <div class="board-col-head"><span>${c.label}</span><b>${c.items.length}</b></div>
+        <div class="board-col-body">`;
+      if (!c.items.length) {
+        h += `<div class="board-empty">${empty[c.id]}</div>`;
+      } else {
+        c.items.forEach(t => { h += boardCard(t, c.id); });
+      }
+      h += `</div></section>`;
+    });
+    h += `</div>`;
+    return h;
+  }
+
+  function boardCard(t, col) {
+    const p = t.projectId ? projById(t.projectId) : null;
+    const g = t.goalId ? goalById(t.goalId) : null;
+    const overdue = t.date < TODAY_K && !t.done;
+    const foot = col === 'todo'
+      ? `<button class="btn sm" data-act="task-state" data-id="${t.id}" data-state="doing">开始</button>`
+      : col === 'doing'
+        ? `<button class="btn sm btn-amber" data-act="task-state" data-id="${t.id}" data-state="done">完成</button>
+           <button class="btn sm" data-act="task-state" data-id="${t.id}" data-state="todo">放回</button>`
+        : `<button class="btn sm" data-act="task-state" data-id="${t.id}" data-state="todo">恢复</button>`;
+    return `<article class="board-card${col === 'done' ? ' is-done' : ''}">
+      <div class="board-card-top">
+        <span class="board-clock">${t.time || '全天'}</span>
+        ${overdue ? '<span class="chip" style="color:#E8A59A;border-color:rgba(224,124,110,.2)">逾期</span>' : ''}
+      </div>
+      <div class="board-title">${esc(t.title)}</div>
+      ${(p || g) ? `<div class="board-tags">
+        ${p ? `<span class="chip"><i class="pdot" style="background:${p.color}"></i>${esc(p.name)}</span>` : ''}
+        ${g ? `<span class="chip">${esc(g.title)}</span>` : ''}
+      </div>` : ''}
+      <div class="board-foot">
+        ${foot}
+        ${renameBtn({coll:'tasks', id:t.id, field:'title'})}
+        <button class="row-x" data-act="task-del" data-id="${t.id}" title="删除这条待办">${icon('trash', 26)}</button>
+      </div>
+    </article>`;
   }
 
   function taskListRow(t, showDate, hideTime) {
@@ -3874,10 +3911,27 @@
     const t = S.tasks.find(x => x.id === id);
     if (!t) return;
     t.done = !t.done;
+    if (t.done) t.doing = false;
     save();
     render(false);
     if (t.done) {
       toast(`已完成 <b>${esc(t.title)}</b>`, '撤销', () => { t.done = false; save(); render(false); });
+    }
+  }
+
+  // 三列看板里的状态切换：doing 只是「正在做」的标记，不影响完成判定
+  function setTaskState(id, state) {
+    const t = S.tasks.find(x => x.id === id);
+    if (!t) return;
+    if (state === 'doing') { t.doing = true; t.done = false; }
+    else if (state === 'done') { t.doing = false; t.done = true; }
+    else { t.doing = false; t.done = false; }
+    save();
+    render(false);
+    if (state === 'done') {
+      toast(`已完成 <b>${esc(t.title)}</b>`, '撤销', () => { t.done = false; save(); render(false); });
+    } else if (state === 'doing') {
+      toast(`开始做 <b>${esc(t.title)}</b>`);
     }
   }
 
@@ -3974,6 +4028,7 @@
       case 'jd-help': openCloudHelp(); break;
 
       case 'toggle-task': toggleTask(id); break;
+      case 'task-state': setTaskState(id, el.dataset.state); break;
       case 'task-del': {
         const t = S.tasks.find(x => x.id === id);
         if (!t) break;

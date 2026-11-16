@@ -605,6 +605,27 @@ svg{display:block}
 .task-row .t-title{font-size:13.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .task-row .t-meta{display:flex;align-items:center;gap:7px;font-size:10.5px;color:var(--text-3);flex:0 0 auto;white-space:nowrap}
 .task-row.done .t-title{color:var(--text-3);text-decoration:line-through;text-decoration-color:var(--fill)}
+
+/* ---- 待办三列看板：未开始 / 正在做 / 已完成 ---- */
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.board-col{background:var(--fill-3);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:140px}
+.board-col-head{display:flex;align-items:center;gap:8px;padding:1px 3px 9px;font-size:11px;color:var(--text-3);letter-spacing:.08em}
+.board-col-head b{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums;color:var(--text-2)}
+.board-col-body{display:flex;flex-direction:column;gap:8px}
+.board-card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 10px;display:flex;flex-direction:column;gap:6px}
+.board-card:hover{border-color:var(--line-strong)}
+.board-card-top{display:flex;align-items:center;gap:6px}
+.board-clock{font-size:10.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.board-title{font-size:13px;line-height:1.5;color:var(--text);word-break:break-word}
+.board-card.is-done .board-title{color:var(--text-3);text-decoration:line-through;text-decoration-color:var(--strike)}
+.board-tags{display:flex;flex-wrap:wrap;gap:5px}
+.board-foot{display:flex;align-items:center;gap:5px;margin-top:2px}
+.board-foot .btn{flex:1 1 0;min-width:0}
+.board-foot .row-x{width:26px;height:26px;opacity:.55;pointer-events:auto}
+.board-foot .row-x svg{width:15px;height:15px}
+.board-card:hover .board-foot .row-x{opacity:1}
+.board-empty{padding:20px 6px;font-size:11.5px;color:var(--text-3);text-align:center;line-height:1.6}
+@media (max-width:920px){.board{grid-template-columns:1fr}}
 .chip{
   display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 7px;
   border-radius:5px;background:var(--fill-2);color:var(--text-2);
