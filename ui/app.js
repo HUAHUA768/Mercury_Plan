@@ -3060,7 +3060,7 @@
     list.forEach(hb => {
       const st = hobbyStats(hb);
       h += `<article class="hobby-card">
-        ${renameBtn({coll:'hobbies', id:hb.id, field:'name', card:true})}
+        <button class="card-x card-edit" data-act="hobby-edit" data-id="${hb.id}" title="编辑这个爱好">${icon('pen', 26)}</button>
         <button class="card-x" data-act="hobby-del" data-id="${hb.id}" title="删除这个爱好">${icon('trash', 26)}</button>
         <div class="hobby-top">
           <span class="hobby-ico">${icon(hb.icon || 'heart', 15)}</span>
@@ -3091,7 +3091,7 @@
         <div class="dh-kicker">兴趣爱好${hb.tag ? ' · ' + esc(hb.tag) : ''}</div>
         <h2>${esc(hb.name)}</h2>
       </div>
-      ${renameBtn({coll:'hobbies', id:hb.id, field:'name', icon:true, drawer:'hobby'})}
+      <button class="icon-btn" data-act="hobby-edit" data-id="${hb.id}" title="编辑这个爱好">${icon('pen', 16)}</button>
       <button class="icon-btn" data-act="drawer-close">${icon('x', 16)}</button>
     </div><div class="drawer-body">`;
 
@@ -3127,19 +3127,44 @@
     openDrawer(h);
   }
 
+  // 新建与编辑共用同一份图标 / 热爱程度选项，加图标只改这里
+  const HOBBY_ICONS = [['heart', '心形'], ['camera', '相机'], ['book', '书'], ['run', '跑步'], ['coffee', '咖啡'], ['pen', '笔'], ['leaf', '植物'], ['music', '音乐'], ['game', '游戏'], ['moon', '夜晚'], ['zap', '能量']];
+  const HOBBY_LEVELS = [[5, '★★★★★ 生活支柱'], [4, '★★★★ 很热爱'], [3, '★★★ 喜欢'], [2, '★★ 有点兴趣'], [1, '★ 随缘玩玩']];
+  function hobbyIconOpts(cur) {
+    return HOBBY_ICONS.map(([v, t]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`).join('');
+  }
+  function hobbyLevelOpts(cur) {
+    return HOBBY_LEVELS.map(([v, t]) => `<option value="${v}"${Number(cur) === v ? ' selected' : ''}>${t}</option>`).join('');
+  }
+
   function openNewHobby() {
-    const iconOpts = [['heart', '心形'], ['camera', '相机'], ['book', '书'], ['run', '跑步'], ['coffee', '咖啡'], ['pen', '笔'], ['leaf', '植物'], ['music', '音乐'], ['game', '游戏'], ['moon', '夜晚'], ['zap', '能量']]
-      .map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
     openModal(modalShell('新爱好', '喜欢的事，留个位置，玩完顺手记一笔。',
       `<div class="field"><label>名称</label><input class="input" id="hoName" placeholder="例：胶片摄影"></div>
        <div class="field"><label>分类（可选）</label><input class="input" id="hoTag" placeholder="例：摄影 / 运动 / 厨房"></div>
-       <div class="field"><label>图标</label><select class="input" id="hoIcon">${iconOpts}</select></div>
+       <div class="field"><label>图标</label><select class="input" id="hoIcon">${hobbyIconOpts('heart')}</select></div>
        <div class="field"><label>热爱程度</label>
-         <select class="input" id="hoLevel"><option value="5">★★★★★ 生活支柱</option><option value="4">★★★★ 很热爱</option><option value="3" selected>★★★ 喜欢</option><option value="2">★★ 有点兴趣</option><option value="1">★ 随缘玩玩</option></select>
+         <select class="input" id="hoLevel">${hobbyLevelOpts(3)}</select>
        </div>
        <div class="field"><label>备注（可选）</label><input class="input" id="hoNote" placeholder="例：拍完的卷攒到十二卷再一起冲"></div>`,
       `<button class="btn btn-ghost" data-act="m-close">取消</button>
        <button class="btn btn-amber" data-act="hobby-create">创建</button>`));
+  }
+
+  // 名称、分类、图标、热爱程度、备注一起改；记录和统计不受影响
+  function openHobbyEditor(id) {
+    const hb = hobbyById(id);
+    if (!hb) return;
+    openModal(modalShell('编辑爱好', '名称、分类、图标、热爱程度都能改，已经记过的不会丢。',
+      `<div class="field"><label>名称</label><input class="input" id="heName" value="${esc(hb.name)}" placeholder="例：胶片摄影"></div>
+       <div class="field"><label>分类（可选）</label><input class="input" id="heTag" value="${esc(hb.tag || '')}" placeholder="例：摄影 / 运动 / 厨房"></div>
+       <div class="field"><label>图标</label><select class="input" id="heIcon">${hobbyIconOpts(hb.icon || 'heart')}</select></div>
+       <div class="field"><label>热爱程度</label>
+         <select class="input" id="heLevel">${hobbyLevelOpts(hb.level || 3)}</select>
+       </div>
+       <div class="field"><label>备注（可选）</label><input class="input" id="heNote" value="${esc(hb.note || '')}" placeholder="例：拍完的卷攒到十二卷再一起冲"></div>`,
+      `<button class="btn btn-ghost" data-act="m-close">取消</button>
+       <button class="btn btn-amber" data-act="hobby-save" data-id="${hb.id}">保存</button>`));
+    setTimeout(() => { const el = document.getElementById('heName'); if (el) el.select(); }, 45);
   }
 
   function openHobbyLog(id) {
@@ -4223,6 +4248,7 @@
 
       case 'hobby-new': openNewHobby(); break;
       case 'open-hobby': drawerHobby(id); break;
+      case 'hobby-edit': openHobbyEditor(id); break;
       case 'hobby-log': openHobbyLog(id); break;
       case 'hobby-del': {
         const hb = hobbyById(id);
@@ -4246,6 +4272,26 @@
         S.hobbies.push({ id: uid('hb'), name: name.trim(), icon: hicon, tag: tag.trim(), level, note: note.trim(), logs: [] });
         save(); closeModal(); render(false);
         toast(`已创建爱好 <b>${esc(name.trim())}</b>`);
+        break;
+      }
+      case 'hobby-save': {
+        const hb = hobbyById(id);
+        if (!hb) break;
+        const name = ((document.getElementById('heName') || {}).value || '').trim();
+        if (!name) { toast('名称不能为空'); break; }
+        hb.name = name;
+        hb.tag = ((document.getElementById('heTag') || {}).value || '').trim();
+        hb.icon = (document.getElementById('heIcon') || {}).value || 'heart';
+        hb.level = clamp(Number((document.getElementById('heLevel') || {}).value || 3), 1, 5);
+        hb.note = ((document.getElementById('heNote') || {}).value || '').trim();
+        // 回收站里的爱好条目按标题快照展示，改名后同步一下
+        (S.trash || []).forEach(e => {
+          if (e.kind !== 'hobby' || !e.items || !e.items.hobbies) return;
+          if (e.items.hobbies.some(x => x && x.id === hb.id)) e.title = hb.name;
+        });
+        save(); closeModal(); render(false);
+        if (drawerOpen()) drawerHobby(hb.id);
+        toast(`已更新 <b>${esc(hb.name)}</b>`);
         break;
       }
       case 'hobby-log-save': {
