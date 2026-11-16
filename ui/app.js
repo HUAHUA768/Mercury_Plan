@@ -83,6 +83,7 @@
     heart: '<path d="M12 20.2C7.4 16.9 4.2 13.9 4.2 10.5 4.2 8 6.1 6.2 8.4 6.2c1.4 0 2.7.7 3.6 1.9.9-1.2 2.2-1.9 3.6-1.9 2.3 0 4.2 1.8 4.2 4.3 0 3.4-3.2 6.4-7.8 9.7z"/>',
     camera: '<path d="M4.2 8.2h2.9l1.5-2.4h6.8l1.5 2.4h2.9a1.3 1.3 0 011.3 1.3v8a1.3 1.3 0 01-1.3 1.3H4.2a1.3 1.3 0 01-1.3-1.3v-8a1.3 1.3 0 011.3-1.3z"/><circle cx="12" cy="13.6" r="3.3"/>',
     music: '<path d="M9 18.2V5.8l11-2.2v12.6"/><circle cx="6.6" cy="18.2" r="2.4"/><circle cx="17.6" cy="16.2" r="2.4"/>',
+    game: '<path d="M17.3 5.4H6.7A4 4 0 002.7 9c0 .05-.01.1-.02.15C2.6 9.8 2 14.7 2 16.2a3 3 0 003 3c1 0 1.5-.5 2-1l1.4-1.4a2 2 0 011.4-.6h4.4a2 2 0 011.4.6l1.4 1.4c.5.5 1 1 2 1a3 3 0 003-3c0-1.5-.6-6.4-.7-7.1a4 4 0 00-3.9-3.7z"/><path d="M8 11.4v2.6M6.7 12.7h2.6"/><circle cx="15.6" cy="12.2" r=".95" fill="currentColor" stroke="none"/><circle cx="17.4" cy="14" r=".95" fill="currentColor" stroke="none"/>',
     trash: '<path d="M4 6.6h16"/><path d="M9.4 6.6V4.7c0-.6.5-1.1 1.1-1.1h3c.6 0 1.1.5 1.1 1.1v1.9"/><path d="M6.2 6.6l.9 12.6c.06.9.8 1.6 1.7 1.6h6.4c.9 0 1.64-.7 1.7-1.6l.9-12.6"/><path d="M10.2 10.4v6.6M13.8 10.4v6.6"/>',
     restore: '<path d="M3.4 11.6l8.6-7.4 8.6 7.4"/><path d="M5.9 10.2v9.2h12.2v-9.2"/><path d="M12 20.2v-6M9.4 16.4l2.6-2.6 2.6 2.6"/>',
     syncRing: '<path d="M20.6 12a8.6 8.6 0 11-3.1-6.6"/><path d="M17.6 2.4v3.8h-3.8"/>',
@@ -3127,7 +3128,7 @@
   }
 
   function openNewHobby() {
-    const iconOpts = [['heart', '心形'], ['camera', '相机'], ['book', '书'], ['run', '跑步'], ['coffee', '咖啡'], ['pen', '笔'], ['leaf', '植物'], ['music', '音乐'], ['moon', '夜晚'], ['zap', '能量']]
+    const iconOpts = [['heart', '心形'], ['camera', '相机'], ['book', '书'], ['run', '跑步'], ['coffee', '咖啡'], ['pen', '笔'], ['leaf', '植物'], ['music', '音乐'], ['game', '游戏'], ['moon', '夜晚'], ['zap', '能量']]
       .map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
     openModal(modalShell('新爱好', '喜欢的事，留个位置，玩完顺手记一笔。',
       `<div class="field"><label>名称</label><input class="input" id="hoName" placeholder="例：胶片摄影"></div>
