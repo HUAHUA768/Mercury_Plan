@@ -695,6 +695,8 @@ svg{display:block}
 .pnext-edit{margin-left:auto;align-self:center;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;border:1px solid var(--line);background:var(--fill-2);color:var(--text-3);cursor:pointer;flex:none}
 .pnext-edit:hover{color:var(--text-2);border-color:var(--line-strong)}
 .pnext .muted{font-size:11.5px}
+.pnext-add{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:6px;border:1px dashed var(--line-strong);background:transparent;color:var(--text-2);font-size:11px;cursor:pointer;flex:none}
+.pnext-add:hover{color:var(--warm-text);border-color:var(--warm-text);background:var(--fill-2)}
 .pbar{height:3px;border-radius:3px;background:var(--track);margin:13px 0 7px;overflow:hidden}
 .pbar i{display:block;height:100%;border-radius:3px}
 .pfoot{display:flex;justify-content:space-between;font-size:10.5px;color:var(--text-3);font-variant-numeric:tabular-nums}

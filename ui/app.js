@@ -2449,7 +2449,9 @@
           <span class="status ${stCls}">${PROJECT_STATUS[p.status]}</span>
         </div>
         <h3>${esc(p.name)}</h3>
-        <div class="pnext">${p.next ? `<span>下一步</span><b>${esc(p.next)}</b>` : '<span class="muted">还没有下一步</span>'}<button class="pnext-edit" data-act="project-next-edit" data-id="${p.id}" title="${p.next ? '修改下一步' : '写一个下一步'}">${p.next ? icon('pen', 12) : icon('plus', 12)}</button></div>
+        <div class="pnext">${p.next
+          ? `<span>下一步</span><b>${esc(p.next)}</b><button class="pnext-edit" data-act="project-next-edit" data-id="${p.id}" title="修改下一步">${icon('pen', 12)}</button>`
+          : `<button class="pnext-add" data-act="project-next-edit" data-id="${p.id}">${icon('plus', 12)} 写一个下一步</button>`}</div>
         <div class="pbar"><i style="width:${p.progress}%;background:${p.color}"></i></div>
         <div class="pfoot"><span><b>${p.progress}%</b></span><span>${p.due ? '截止 ' + fmtShort(p.due) : '无截止'}</span></div>
       </article>`;
