@@ -3478,11 +3478,14 @@
     layer.innerHTML = html;
     layer.hidden = false;
     layer.onclick = e => { if (e.target === layer) closeModal(); };
-    // 创建类弹窗：输入框里按回车 = 点「创建」
+    // 弹窗内：输入框里按回车 = 点右下角的主按钮（创建 / 保存 / 记下来，统一是 btn-amber）
+    // textarea 不接管（回车换行）；btn-danger 的删除 / 破戒确认不接回车
     layer.onkeydown = e => {
       if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.target.tagName !== 'INPUT') return;
-      const btn = layer.querySelector('[data-act$="-create"], [data-act="rename-save"]');
+      const foot = layer.querySelector('.modal-foot');
+      if (!foot) return;
+      const btn = foot.querySelector('.btn-amber');
       if (!btn) return;
       e.preventDefault();
       btn.click();
