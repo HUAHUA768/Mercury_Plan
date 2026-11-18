@@ -2450,7 +2450,7 @@
         </div>
         <h3>${esc(p.name)}</h3>
         <div class="pnext">${p.next
-          ? `<span>下一步</span><b class="${p.nextDone ? 'fin' : ''}">${esc(p.next)}</b>${p.nextDone ? '<span class="pnext-done">已完成</span>' : ''}<button class="pnext-edit" data-act="project-next-edit" data-id="${p.id}" title="修改下一步">${icon('pen', 12)}</button>`
+          ? `<span>下一步</span><b class="${p.nextDone ? 'fin' : ''}">${esc(p.next)}</b>${p.nextDone ? `<span class="pnext-done">已完成</span><button class="pnext-add" data-act="project-next-edit" data-id="${p.id}" title="写下一个下一步">${icon('plus', 12)} 写下一个</button>` : `<button class="pnext-edit" data-act="project-next-edit" data-id="${p.id}" title="修改下一步">${icon('pen', 12)}</button>`}`
           : `<button class="pnext-add" data-act="project-next-edit" data-id="${p.id}">${icon('plus', 12)} 写一个下一步</button>`}</div>
         <div class="pbar"><i style="width:${p.progress}%;background:${p.color}"></i></div>
         <div class="pfoot"><span><b>${p.progress}%</b></span><span>${p.due ? '截止 ' + fmtShort(p.due) : '无截止'}</span></div>
@@ -3385,7 +3385,7 @@
     } else {
       h += `<div class="muted" style="font-size:12px;margin-bottom:8px">还没有下一步，写一个能直接动手的小事。</div>`;
     }
-    h += `<button class="btn sm" data-act="project-next-edit" data-id="${p.id}">${p.next ? icon('pen', 12) + ' 修改' : icon('plus', 12) + ' 写一个下一步'}</button></div>`;
+    h += `<button class="btn sm ${p.nextDone ? 'btn-amber' : ''}" data-act="project-next-edit" data-id="${p.id}">${p.nextDone ? icon('plus', 12) + ' 写下一个下一步' : p.next ? icon('pen', 12) + ' 修改' : icon('plus', 12) + ' 写一个下一步'}</button></div>`;
     if (p.note) h += `<div class="drawer-section"><h4>项目说明</h4><div class="muted" style="font-size:12px;line-height:1.75">${esc(p.note)}</div></div>`;
 
     h += `<div class="drawer-section"><h4>关联任务 · ${done}/${tasks.length}</h4>`;
@@ -3400,7 +3400,7 @@
     h += `</div>`;
 
     h += `<div class="drawer-section" style="display:flex;gap:8px">
-      ${p.next ? `<button class="btn btn-amber" data-act="project-next" data-id="${p.id}">把下一步排进今天</button>` : ''}
+      ${p.next && !p.nextDone ? `<button class="btn btn-amber" data-act="project-next" data-id="${p.id}">把下一步排进今天</button>` : ''}
       <button class="btn btn-danger" data-act="project-del" data-id="${p.id}">${icon('trash', 14)} 删除项目</button>
     </div></div>`;
     openDrawer(h);
@@ -3726,12 +3726,14 @@
        <button class="btn btn-amber" data-act="project-create">创建</button>`));
   }
 
-  function openProjectNext(id) {
+  function openProjectNext(id, fresh) {
     const p = projById(id);
     if (!p) return;
-    openModal(modalShell(p.next ? '修改下一步' : '写一个下一步', '下一步要是能直接动手的一件小事。',
-      `<div class="field"><label>${p.name} · 下一步</label><input class="input" id="pnNext" value="${esc(p.next || '')}" placeholder="例：量窗帘尺寸"></div>`,
-      `${p.next ? `<button class="btn btn-ghost" data-act="project-next-clear" data-id="${p.id}">清空</button>` : ''}
+    // fresh = 上一步已完成，写的是「下一个」，输入框留空、不带清空按钮
+    const editing = !!p.next && !fresh;
+    openModal(modalShell(editing ? '修改下一步' : '写一个下一步', '下一步要是能直接动手的一件小事。',
+      `<div class="field"><label>${p.name} · 下一步</label><input class="input" id="pnNext" value="${editing ? esc(p.next) : ''}" placeholder="例：量窗帘尺寸"></div>`,
+      `${editing ? `<button class="btn btn-ghost" data-act="project-next-clear" data-id="${p.id}">清空</button>` : ''}
        <button class="btn btn-ghost" data-act="m-close">取消</button>
        <button class="btn btn-amber" data-act="project-next-save" data-id="${p.id}">保存</button>`));
     setTimeout(() => { const el = document.getElementById('pnNext'); if (el) el.focus(); }, 40);
@@ -4315,7 +4317,7 @@
         }
         break;
       }
-      case 'project-next-edit': openProjectNext(id); break;
+      case 'project-next-edit': { const p = projById(id); openProjectNext(id, !!(p && p.nextDone)); break; }
       case 'project-next-save': {
         const p = projById(id);
         if (!p) break;
