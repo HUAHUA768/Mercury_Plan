@@ -2450,7 +2450,7 @@
         </div>
         <h3>${esc(p.name)}</h3>
         <div class="pnext">${p.next
-          ? `<span>下一步</span><b>${esc(p.next)}</b><button class="pnext-edit" data-act="project-next-edit" data-id="${p.id}" title="修改下一步">${icon('pen', 12)}</button>`
+          ? `<span>下一步</span><b class="${p.nextDone ? 'fin' : ''}">${esc(p.next)}</b>${p.nextDone ? '<span class="pnext-done">已完成</span>' : ''}<button class="pnext-edit" data-act="project-next-edit" data-id="${p.id}" title="修改下一步">${icon('pen', 12)}</button>`
           : `<button class="pnext-add" data-act="project-next-edit" data-id="${p.id}">${icon('plus', 12)} 写一个下一步</button>`}</div>
         <div class="pbar"><i style="width:${p.progress}%;background:${p.color}"></i></div>
         <div class="pfoot"><span><b>${p.progress}%</b></span><span>${p.due ? '截止 ' + fmtShort(p.due) : '无截止'}</span></div>
@@ -3381,7 +3381,7 @@
 
     h += `<div class="drawer-section"><h4>下一步</h4>`;
     if (p.next) {
-      h += `<div style="padding:11px 12px;border-radius:10px;background:rgba(233,163,60,.06);border:1px solid rgba(233,163,60,.16);font-size:13px;color:var(--text)">${esc(p.next)}</div>`;
+      h += `<div style="padding:11px 12px;border-radius:10px;background:rgba(233,163,60,.06);border:1px solid rgba(233,163,60,.16);font-size:13px;${p.nextDone ? 'color:var(--text-3);text-decoration:line-through' : 'color:var(--text)'}">${esc(p.next)}${p.nextDone ? '<span class="pnext-done" style="margin-left:8px;text-decoration:none">已完成</span>' : ''}</div>`;
     } else {
       h += `<div class="muted" style="font-size:12px;margin-bottom:8px">还没有下一步，写一个能直接动手的小事。</div>`;
     }
@@ -3936,15 +3936,25 @@
     return true;
   }
 
+  // 完成从项目「排进今天」的待办时，项目里的下一步同步标记为已完成；撤销完成也会同步回来
+  function syncProjectNext(t) {
+    if (!t.projectId) return;
+    const p = projById(t.projectId);
+    if (!p || !p.next || p.next !== t.title) return;
+    if (t.done) p.nextDone = true;
+    else delete p.nextDone;
+  }
+
   function toggleTask(id) {
     const t = S.tasks.find(x => x.id === id);
     if (!t) return;
     t.done = !t.done;
     if (t.done) t.doing = false;
+    syncProjectNext(t);
     save();
     render(false);
     if (t.done) {
-      toast(`已完成 <b>${esc(t.title)}</b>`, '撤销', () => { t.done = false; save(); render(false); });
+      toast(`已完成 <b>${esc(t.title)}</b>`, '撤销', () => { t.done = false; syncProjectNext(t); save(); render(false); });
     }
   }
 
@@ -3955,10 +3965,11 @@
     if (state === 'doing') { t.doing = true; t.done = false; }
     else if (state === 'done') { t.doing = false; t.done = true; }
     else { t.doing = false; t.done = false; }
+    syncProjectNext(t);
     save();
     render(false);
     if (state === 'done') {
-      toast(`已完成 <b>${esc(t.title)}</b>`, '撤销', () => { t.done = false; save(); render(false); });
+      toast(`已完成 <b>${esc(t.title)}</b>`, '撤销', () => { t.done = false; syncProjectNext(t); save(); render(false); });
     } else if (state === 'doing') {
       toast(`开始做 <b>${esc(t.title)}</b>`);
     }
@@ -4298,6 +4309,7 @@
         const p = projById(id);
         if (p && p.next) {
           S.tasks.push({ id: uid('t'), title: p.next, date: TODAY_K, time: '', done: false, p: 'normal', projectId: p.id });
+          delete p.nextDone;
           save(); render(false);
           toast(`已排进今天：<b>${esc(p.next)}</b>`);
         }
@@ -4310,6 +4322,7 @@
         const v = ((document.getElementById('pnNext') || {}).value || '').trim();
         if (!v) { toast('写点什么，或者点「清空」'); break; }
         p.next = v;
+        delete p.nextDone;
         save(); closeModal(); render(false);
         if (drawerOpen()) drawerProject(p.id);
         toast('下一步已更新：<b>' + esc(v) + '</b>');
@@ -4319,6 +4332,7 @@
         const p = projById(id);
         if (!p) break;
         p.next = '';
+        delete p.nextDone;
         save(); closeModal(); render(false);
         if (drawerOpen()) drawerProject(p.id);
         toast('已清空下一步');
