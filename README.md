@@ -222,6 +222,8 @@ Mercury_Plan/
 ├── package.json            # Node/Tauri CLI 依赖
 ├── package-lock.json       # Node 依赖锁文件
 ├── rust-toolchain.toml     # Rust 工具链要求
+├── AGENTS.md               # AI 编码约定
+├── PROCESS.md              # 开发流程与新模块接入清单
 └── README.md
 ```
 
