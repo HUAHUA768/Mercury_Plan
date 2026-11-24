@@ -224,6 +224,7 @@ Mercury_Plan/
 ├── rust-toolchain.toml     # Rust 工具链要求
 ├── AGENTS.md               # AI 编码约定
 ├── PROCESS.md              # 开发流程与新模块接入清单
+├── docs/                   # 施工方案文档
 └── README.md
 ```
 
