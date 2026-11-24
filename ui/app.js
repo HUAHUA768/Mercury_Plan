@@ -214,6 +214,13 @@
       { id: 'n11', date: ly, time: '19:30', text: '和朋友在河边走了很久，聊到未来。' }
     ];
 
+    const worklog = [
+      { id: 'wl1', date: k, time: '09:35', text: '排完本周迭代计划，前端两个接口联调完了。', tag: '开发' },
+      { id: 'wl2', date: k, time: '14:20', text: '修了导出报表偶发超时的问题，根因是没加索引。', tag: '修复' },
+      { id: 'wl3', date: y1, time: '10:00', text: '周会同步了项目进度，下周开始压测。', tag: '会议' },
+      { id: 'wl4', date: m3, time: '16:45', text: '把部署脚本抽成了公共函数，发布快了一半。', tag: '优化' }
+    ];
+
     const wishes = [
       { id: 'w1', name: '富士 X100VI 相机', price: 12990, want: 5, status: 'done', date: iso(shift(TODAY, -115)), note: '银色机身，配了一条皮背带。',
         items: [{ id: 'wi1', title: '去线下店摸一下手感', done: true }, { id: 'wi2', title: '存够 13000', done: true }, { id: 'wi3', title: '配皮背带', done: true }] },
@@ -390,7 +397,7 @@
     return {
       v: 1,
       meta: { demo: true, seedDate: k },
-      tasks, projects, goals, habits, wishes, trivia, achievements, routines, hobbies, memos, trash: [],
+      tasks, projects, goals, habits, wishes, trivia, worklog, achievements, routines, hobbies, memos, trash: [],
       ui: {
         route: 'today', cursor: k, taskView: 'day', habitTab: 'build', routineTab: 'all',
         goalId: 'g22', expanded: { g1: false, g2: true, g22: true, g12: true, g13: true, g3: true },
@@ -404,7 +411,7 @@
     return {
       v: 2,
       meta: { tomb: {}, ut: 0 },
-      tasks: [], projects: [], goals: [], habits: [], wishes: [], trivia: [], achievements: [],
+      tasks: [], projects: [], goals: [], habits: [], wishes: [], trivia: [], worklog: [], achievements: [],
       routines: [], hobbies: [], memos: [], trash: [],
       ui: {
         route: 'today', cursor: TODAY_K, taskView: 'day', habitTab: 'build', routineTab: 'all',
@@ -429,6 +436,7 @@
   if (!Array.isArray(S.routines)) S.routines = [];
   if (!Array.isArray(S.hobbies)) S.hobbies = [];
   if (!Array.isArray(S.memos)) S.memos = [];
+  if (!Array.isArray(S.worklog)) S.worklog = [];
   S.routines.forEach(r => { if (!Array.isArray(r.logs)) r.logs = []; });
   S.hobbies.forEach(h => { if (!Array.isArray(h.logs)) h.logs = []; });
   S.wishes.forEach(w => { if (!Array.isArray(w.items)) w.items = []; });
@@ -438,7 +446,7 @@
 
   // ---------- 多设备同步：每条记录的修改时间 ----------
   // 每条记录带一个 ut（修改时间戳），内存里带墓碑 tomb，合并时按条目取新、按墓碑删旧。
-  const SYNC_COLLECTIONS = ['tasks', 'projects', 'goals', 'habits', 'wishes', 'trivia', 'achievements', 'routines', 'hobbies', 'memos', 'trash'];
+  const SYNC_COLLECTIONS = ['tasks', 'projects', 'goals', 'habits', 'wishes', 'trivia', 'worklog', 'achievements', 'routines', 'hobbies', 'memos', 'trash'];
 
   if (!S.meta || typeof S.meta !== 'object') S.meta = {};
   if (!S.meta.tomb || typeof S.meta.tomb !== 'object') S.meta.tomb = {};
@@ -522,7 +530,7 @@
 
   const BACKUP_FORMAT = 'mercury-plan-backup';
   const BACKUP_VERSION = 1;
-  const BACKUP_ARRAYS = ['tasks', 'projects', 'goals', 'habits', 'wishes', 'trivia', 'achievements', 'routines', 'hobbies', 'memos', 'trash'];
+  const BACKUP_ARRAYS = ['tasks', 'projects', 'goals', 'habits', 'wishes', 'trivia', 'worklog', 'achievements', 'routines', 'hobbies', 'memos', 'trash'];
 
   function createBackup() {
     return {
@@ -1318,7 +1326,7 @@
   // 删除都走这里：进回收站 → 可撤销 → 设置里还能「恢复删除」
   const TRASH_LIMIT = 40;
   const clone = o => (typeof structuredClone === 'function' ? structuredClone(o) : JSON.parse(JSON.stringify(o)));
-  const KIND_LABEL = { task: '待办', trivia: '琐事', goal: '目标', project: '项目', habit: '习惯', wish: '心愿', achievement: '成就', routine: '日常', hobby: '兴趣', memo: '备忘录' };
+  const KIND_LABEL = { task: '待办', trivia: '琐事', worklog: '工作日志', goal: '目标', project: '项目', habit: '习惯', wish: '心愿', achievement: '成就', routine: '日常', hobby: '兴趣', memo: '备忘录' };
 
   // 一条回收站记录涉及哪些原始条目，形如 ['tasks:t1', 'goals:g3']
   function trashSourceKeys(entry) {
@@ -1336,7 +1344,7 @@
   // 集合名 → 回收站的 kind 值，必须与 KIND_LABEL / undoMap 的键一致
   const TRASH_KIND = {
     tasks: 'task', projects: 'project', goals: 'goal', habits: 'habit', wishes: 'wish',
-    trivia: 'trivia', achievements: 'achievement', routines: 'routine', hobbies: 'hobby', memos: 'memo'
+    trivia: 'trivia', worklog: 'worklog', achievements: 'achievement', routines: 'routine', hobbies: 'hobby', memos: 'memo'
   };
 
   // 记下「这个节点在树里的位置」，形如 [{ title: '根目标' }, { title: '子目标' }, ...]
@@ -1399,6 +1407,7 @@
       if (typeof e.idx === 'number') S.trivia.splice(Math.min(e.idx, S.trivia.length), 0, e.items.trivia[0]);
       else S.trivia.push(e.items.trivia[0]);
     },
+    worklog: e => putBack(S.worklog, e.items.worklog[0], e.idx),
     wish: e => putBack(S.wishes, e.items.wishes[0], e.idx),
     achievement: e => putBack(S.achievements, e.items.achievements[0], e.idx),
     habit: e => putBack(S.habits, e.items.habits[0], e.idx),
@@ -1465,6 +1474,16 @@
     pushTrash(entry);
     save(); render(false);
     toast('已删除 1 条琐事', '撤销', () => { undoTrash(entry.id); render(false); toast('已撤销删除'); });
+  }
+
+  function delWorklog(id) {
+    const n = S.worklog.find(x => x.id === id);
+    if (!n) return;
+    const entry = { id: uid('r'), kind: 'worklog', title: n.text, count: 1, meta: n.date, idx: S.worklog.indexOf(n), items: { worklog: [n] } };
+    S.worklog.splice(entry.idx, 1);
+    pushTrash(entry);
+    save(); render(false);
+    toast('已删除 1 条工作日志', '撤销', () => { undoTrash(entry.id); render(false); toast('已撤销删除'); });
   }
 
   function delWish(id) {
@@ -1792,7 +1811,7 @@
   const NAV = [
     { group: '每日', items: [{ id: 'today', label: '今日总览', icon: 'sun' }] },
     { group: '规划', items: [{ id: 'tasks', label: '日程待办', icon: 'cal' }, { id: 'goals', label: '目标拆解', icon: 'target' }, { id: 'projects', label: '我的项目', icon: 'layers' }] },
-    { group: '记录', items: [{ id: 'routines', label: '日常记录', icon: 'cycle' }, { id: 'habits', label: '习惯', icon: 'repeat' }, { id: 'hobbies', label: '兴趣爱好', icon: 'heart' }, { id: 'wishes', label: '心愿清单', icon: 'star' }, { id: 'memos', label: '备忘录', icon: 'note' }, { id: 'trivia', label: '琐事记录', icon: 'pen' }, { id: 'achievements', label: '成就', icon: 'trophy' }] }
+    { group: '记录', items: [{ id: 'routines', label: '日常记录', icon: 'cycle' }, { id: 'habits', label: '习惯', icon: 'repeat' }, { id: 'hobbies', label: '兴趣爱好', icon: 'heart' }, { id: 'wishes', label: '心愿清单', icon: 'star' }, { id: 'memos', label: '备忘录', icon: 'note' }, { id: 'trivia', label: '琐事记录', icon: 'pen' }, { id: 'worklog', label: '工作日志', icon: 'book' }, { id: 'achievements', label: '成就', icon: 'trophy' }] }
   ];
 
   function navExtra(id) {
@@ -1997,6 +2016,7 @@
       case 'habits': return viewHabits();
       case 'wishes': return viewWishes();
       case 'trivia': return viewTrivia();
+      case 'worklog': return viewWorklog();
       case 'memos': return viewMemos();
       case 'achievements': return viewAchievements();
       default: return viewToday();
@@ -2693,6 +2713,80 @@
           <span class="tr-text">${esc(t.text)}${t.tag ? `<span class="tag">#${esc(t.tag)}</span>` : ''}</span>
           ${renameBtn({coll:'trivia', id:t.id, field:'text'})}
           <button class="row-x" data-act="note-del" data-id="${t.id}" title="删除这条琐事">${icon('trash', 26)}</button>
+        </div>`;
+      });
+      h += `</div>`;
+    });
+    if (!groups.length) h += `<div class="card card-empty" style="padding:40px">还没有记录。</div>`;
+    h += `</div></section></div>`;
+    return h;
+  }
+
+  // ---------- 工作日志 ----------
+  function viewWorklog() {
+    const sel = S.ui.worklogDay || S.ui.cursor;
+    const month = S.ui.calMonth || sel.slice(0, 7);
+    const [yy, mm] = month.split('-').map(Number);
+    const first = new Date(yy, mm - 1, 1);
+    const daysInMonth = new Date(yy, mm, 0).getDate();
+    const offset = (first.getDay() + 6) % 7;
+    const counts = {};
+    S.worklog.forEach(t => { counts[t.date] = (counts[t.date] || 0) + 1; });
+
+    let h = `<div class="page-head">
+      <div>
+        <h1 class="page-title">工作日志</h1>
+        <div class="page-sub"><span>${S.worklog.length} 条记录</span><span class="dot-sep"></span><span>按日期回看某天干了什么活</span></div>
+      </div>
+    </div>`;
+
+    h += `<div class="trivia-layout"><section class="card mini-cal">
+      <div class="cal-head">
+        <button class="icon-btn" data-act="cal-prev">${icon('chevL', 15)}</button>
+        <span class="cal-title">${yy} 年 ${mm} 月</span>
+        <button class="icon-btn" data-act="cal-next">${icon('chevR', 15)}</button>
+      </div>
+      <div class="cal-grid">`;
+    ['一', '二', '三', '四', '五', '六', '日'].forEach(d => { h += `<div class="cal-dow">${d}</div>`; });
+    for (let i = 0; i < offset; i++) h += `<div class="cal-day dim"></div>`;
+    for (let d = 1; d <= daysInMonth; d++) {
+      const key = `${yy}-${pad(mm)}-${pad(d)}`;
+      const cls = [key === sel ? 'sel' : '', key === TODAY_K ? 'today' : ''].join(' ');
+      h += `<div class="cal-day ${cls}" data-act="cal-day" data-date="${key}">${d}${counts[key] ? '<i class="cal-dot"></i>' : ''}</div>`;
+    }
+    h += `</div>
+      <div class="hr"></div>
+      <div class="muted" style="font-size:10.5px;line-height:1.7">带点的日子有记录。<br>点一天，右边会定位到那天。</div>
+    </section>`;
+
+    h += `<section>`;
+    h += `<div class="addbar" style="margin-bottom:16px">
+      <span class="plus">${icon('pen', 15)}</span>
+      <input id="worklogAdd" data-date="${sel}" placeholder="记下 ${fmtMD(sel)} 做的一件事，回车保存" autocomplete="off">
+    </div>`;
+
+    const sorted = S.worklog.slice().sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
+    const groups = [];
+    sorted.forEach(t => {
+      let g = groups.find(x => x.date === t.date);
+      if (!g) { g = { date: t.date, items: [] }; groups.push(g); }
+      g.items.push(t);
+    });
+
+    h += `<div class="trivia-list">`;
+    groups.forEach(g => {
+      const otherYear = g.date.slice(0, 4) !== TODAY_K.slice(0, 4);
+      const sameDayLastYear = otherYear && g.date.slice(5) === TODAY_K.slice(5);
+      const title = otherYear ? fmtFull(g.date) : fmtMDW(g.date);
+      const rel = sameDayLastYear ? '去年今天' : relLabel(g.date);
+      h += `<div class="trivia-day ${g.date === sel ? 'sel-day' : ''}" id="wlday-${g.date}" style="${g.date === sel ? 'background:rgba(233,163,60,.04);border-radius:10px;padding:8px 10px' : ''}">
+        <div class="trivia-day-title"><b>${title}</b><span>${rel}</span><span>·</span><span>${g.items.length} 条</span></div>`;
+      g.items.sort((a, b) => (a.time || '').localeCompare(b.time || '')).forEach(t => {
+        h += `<div class="trivia-row">
+          <span class="tr-time">${t.time || ''}</span>
+          <span class="tr-text">${esc(t.text)}${t.tag ? `<span class="tag">#${esc(t.tag)}</span>` : ''}</span>
+          ${renameBtn({coll:'worklog', id:t.id, field:'text'})}
+          <button class="row-x" data-act="wlog-del" data-id="${t.id}" title="删除这条日志">${icon('trash', 26)}</button>
         </div>`;
       });
       h += `</div>`;
@@ -3742,7 +3836,7 @@
   // ---------- 通用改名 ----------
   // 顶层条目：data-coll + data-id + data-field；嵌套子项再加 data-sub + data-iid
   const RENAME_LABEL = {
-    tasks: '待办', trivia: '琐事', goals: '目标', projects: '项目',
+    tasks: '待办', trivia: '琐事', worklog: '工作日志', goals: '目标', projects: '项目',
     wishes: '心愿', routines: '日常事项', hobbies: '兴趣爱好'
   };
   function renameTarget(coll, id, sub, iid) {
@@ -3938,6 +4032,13 @@
     return true;
   }
 
+  function addWorklog(text, date) {
+    if (!text.trim()) return false;
+    S.worklog.push({ id: uid('wl'), date: date || S.ui.cursor, time: nowHM(), text: text.trim(), tag: '' });
+    save();
+    return true;
+  }
+
   // 完成从项目「排进今天」的待办时，项目里的下一步同步标记为已完成；撤销完成也会同步回来
   function syncProjectNext(t) {
     if (!t.projectId) return;
@@ -4024,12 +4125,14 @@
   function shiftCursor(n) {
     S.ui.cursor = iso(shift(parse(S.ui.cursor), n));
     if (S.ui.route === 'trivia') S.ui.triviaDay = S.ui.cursor;
+    if (S.ui.route === 'worklog') S.ui.worklogDay = S.ui.cursor;
     save();
     render(true);
   }
 
   function changeMonth(n) {
-    const base = S.ui.calMonth || (S.ui.triviaDay || S.ui.cursor).slice(0, 7);
+    const daySel = S.ui.route === 'worklog' ? S.ui.worklogDay : S.ui.triviaDay;
+    const base = S.ui.calMonth || (daySel || S.ui.cursor).slice(0, 7);
     const d = new Date(Number(base.slice(0, 4)), Number(base.slice(5, 7)) - 1 + n, 1);
     S.ui.calMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
     save();
@@ -4050,6 +4153,7 @@
       case 'goto-today':
         S.ui.cursor = TODAY_K;
         if (S.ui.route === 'trivia') S.ui.triviaDay = TODAY_K;
+        if (S.ui.route === 'worklog') S.ui.worklogDay = TODAY_K;
         save(); render(true); break;
 
       case 'palette': openPalette(); break;
@@ -4083,6 +4187,8 @@
         break;
       }
       case 'note-del': delTrivia(id); break;
+
+      case 'wlog-del': delWorklog(id); break;
 
       case 'memo-new': openMemoEditor(); break;
       case 'memo-open':
@@ -4548,6 +4654,7 @@
       case 'cal-next': changeMonth(1); break;
       case 'cal-day': {
         S.ui.triviaDay = el.dataset.date;
+        S.ui.worklogDay = el.dataset.date;
         S.ui.cursor = el.dataset.date;
         S.ui.calMonth = el.dataset.date.slice(0, 7);
         save(); render(true);
@@ -4792,6 +4899,13 @@
       } else if (id === 'quickNote' || id === 'triviaAdd') {
         const date = id === 'triviaAdd' ? e.target.dataset.date : S.ui.cursor;
         if (addNote(e.target.value, date)) {
+          render(false);
+          const el = document.getElementById(id);
+          if (el) el.focus();
+        }
+        e.preventDefault();
+      } else if (id === 'worklogAdd') {
+        if (addWorklog(e.target.value, e.target.dataset.date)) {
           render(false);
           const el = document.getElementById(id);
           if (el) el.focus();
