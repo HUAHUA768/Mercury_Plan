@@ -394,10 +394,28 @@
       { id: 'a6', title: '2025 年度回顾：读完 18 本书', date: iso(shift(TODAY, -298)), source: '手动', note: '' }
     ];
 
+    // 每日任务：任务池 + 每天派发的快照（快照一旦生成，不受任务池增删改影响）
+    const dailytasks = [
+      { id: 'dt1', name: '晨间阅读 20 分钟', icon: 'book', note: '' },
+      { id: 'dt2', name: '喝够 8 杯水', icon: 'droplet', note: '' },
+      { id: 'dt3', name: '整理桌面 5 分钟', icon: 'sun', note: '' },
+      { id: 'dt4', name: '睡前拉伸', icon: 'run', note: '' },
+      { id: 'dt5', name: '写今日小结', icon: 'pen', note: '' }
+    ];
+    const dailydays = [];
+    for (let i = 7; i >= 0; i--) {
+      const dk = iso(shift(TODAY, -i));
+      dailydays.push({
+        id: 'dd-' + dk, date: dk,
+        items: dailytasks.map((t, j) => ({ id: t.id, name: t.name, icon: t.icon, done: (i + j) % 3 !== 0, ut: 0 })),
+        ut: 0
+      });
+    }
+
     return {
       v: 1,
       meta: { demo: true, seedDate: k },
-      tasks, projects, goals, habits, wishes, trivia, worklog, achievements, routines, hobbies, memos, trash: [],
+      tasks, projects, goals, habits, wishes, trivia, worklog, achievements, routines, hobbies, memos, dailytasks, dailydays, trash: [],
       ui: {
         route: 'today', cursor: k, taskView: 'day', habitTab: 'build', routineTab: 'all',
         goalId: 'g22', expanded: { g1: false, g2: true, g22: true, g12: true, g13: true, g3: true },
@@ -412,7 +430,7 @@
       v: 2,
       meta: { tomb: {}, ut: 0 },
       tasks: [], projects: [], goals: [], habits: [], wishes: [], trivia: [], worklog: [], achievements: [],
-      routines: [], hobbies: [], memos: [], trash: [],
+      routines: [], hobbies: [], memos: [], dailytasks: [], dailydays: [], trash: [],
       ui: {
         route: 'today', cursor: TODAY_K, taskView: 'day', habitTab: 'build', routineTab: 'all',
         goalId: null, expanded: {}, focusDone: {}, calMonth: null, triviaDay: TODAY_K, memoId: null
@@ -437,6 +455,9 @@
   if (!Array.isArray(S.hobbies)) S.hobbies = [];
   if (!Array.isArray(S.memos)) S.memos = [];
   if (!Array.isArray(S.worklog)) S.worklog = [];
+  if (!Array.isArray(S.dailytasks)) S.dailytasks = [];
+  if (!Array.isArray(S.dailydays)) S.dailydays = [];
+  S.dailydays.forEach(d => { if (!Array.isArray(d.items)) d.items = []; });
   S.routines.forEach(r => { if (!Array.isArray(r.logs)) r.logs = []; });
   S.hobbies.forEach(h => { if (!Array.isArray(h.logs)) h.logs = []; });
   S.wishes.forEach(w => { if (!Array.isArray(w.items)) w.items = []; });
@@ -446,7 +467,7 @@
 
   // ---------- 多设备同步：每条记录的修改时间 ----------
   // 每条记录带一个 ut（修改时间戳），内存里带墓碑 tomb，合并时按条目取新、按墓碑删旧。
-  const SYNC_COLLECTIONS = ['tasks', 'projects', 'goals', 'habits', 'wishes', 'trivia', 'worklog', 'achievements', 'routines', 'hobbies', 'memos', 'trash'];
+  const SYNC_COLLECTIONS = ['tasks', 'projects', 'goals', 'habits', 'wishes', 'trivia', 'worklog', 'achievements', 'routines', 'hobbies', 'memos', 'dailytasks', 'dailydays', 'trash'];
 
   if (!S.meta || typeof S.meta !== 'object') S.meta = {};
   if (!S.meta.tomb || typeof S.meta.tomb !== 'object') S.meta.tomb = {};
@@ -530,7 +551,7 @@
 
   const BACKUP_FORMAT = 'mercury-plan-backup';
   const BACKUP_VERSION = 1;
-  const BACKUP_ARRAYS = ['tasks', 'projects', 'goals', 'habits', 'wishes', 'trivia', 'worklog', 'achievements', 'routines', 'hobbies', 'memos', 'trash'];
+  const BACKUP_ARRAYS = ['tasks', 'projects', 'goals', 'habits', 'wishes', 'trivia', 'worklog', 'achievements', 'routines', 'hobbies', 'memos', 'dailytasks', 'dailydays', 'trash'];
 
   function createBackup() {
     return {
@@ -616,6 +637,8 @@
       if (payload.data && !Array.isArray(payload.data.routines)) payload.data.routines = [];
       if (payload.data && !Array.isArray(payload.data.hobbies)) payload.data.hobbies = [];
       if (payload.data && !Array.isArray(payload.data.memos)) payload.data.memos = [];
+      if (payload.data && !Array.isArray(payload.data.dailytasks)) payload.data.dailytasks = [];
+      if (payload.data && !Array.isArray(payload.data.dailydays)) payload.data.dailydays = [];
       validateBackup(payload);
       const imported = clone(payload.data);
       imported.routines.forEach(r => { if (!Array.isArray(r.logs)) r.logs = []; });
@@ -628,6 +651,7 @@
           S = imported;
           S.meta = { ...(S.meta || {}), demo: false, importedAt: new Date().toISOString() };
           if (!Array.isArray(S.trash)) S.trash = [];
+          S.dailydays.forEach(d => { if (!Array.isArray(d.items)) d.items = []; });
           if (payload.theme) applyTheme(payload.theme);
           save();
           closeModal();
@@ -818,6 +842,8 @@
       if (payload.data && !Array.isArray(payload.data.routines)) payload.data.routines = [];
       if (payload.data && !Array.isArray(payload.data.hobbies)) payload.data.hobbies = [];
       if (payload.data && !Array.isArray(payload.data.memos)) payload.data.memos = [];
+      if (payload.data && !Array.isArray(payload.data.dailytasks)) payload.data.dailytasks = [];
+      if (payload.data && !Array.isArray(payload.data.dailydays)) payload.data.dailydays = [];
       validateBackup(payload);
       const imported = clone(payload.data);
       imported.routines.forEach(r => { if (!Array.isArray(r.logs)) r.logs = []; });
@@ -830,6 +856,7 @@
           S = imported;
           S.meta = { ...(S.meta || {}), demo: false, importedAt: new Date().toISOString() };
           if (!Array.isArray(S.trash)) S.trash = [];
+          S.dailydays.forEach(d => { if (!Array.isArray(d.items)) d.items = []; });
           if (payload.theme) applyTheme(payload.theme);
           save();
           closeModal();
@@ -922,6 +949,15 @@
     if (coll === 'routines') return { ...pick, logs: unionById(local.logs, remote.logs) };
     if (coll === 'wishes') return { ...pick, items: unionById(local.items, remote.items) };
     if (coll === 'hobbies') return { ...pick, logs: unionById(local.logs, remote.logs) };
+    if (coll === 'dailydays') {
+      // 同一天两端各自勾选的任务都保留，避免整条覆盖丢掉另一台的勾选
+      const items = unionById(local.items, remote.items).map(x => {
+        const l = (Array.isArray(local.items) ? local.items : []).find(y => y && y.id === x.id);
+        const r = (Array.isArray(remote.items) ? remote.items : []).find(y => y && y.id === x.id);
+        return { ...x, done: !!(x.done || (l && l.done) || (r && r.done)) };
+      });
+      return { ...pick, items };
+    }
     return pick;
   }
 
@@ -1326,7 +1362,7 @@
   // 删除都走这里：进回收站 → 可撤销 → 设置里还能「恢复删除」
   const TRASH_LIMIT = 40;
   const clone = o => (typeof structuredClone === 'function' ? structuredClone(o) : JSON.parse(JSON.stringify(o)));
-  const KIND_LABEL = { task: '待办', trivia: '琐事', worklog: '工作日志', goal: '目标', project: '项目', habit: '习惯', wish: '心愿', achievement: '成就', routine: '日常', hobby: '兴趣', memo: '备忘录' };
+  const KIND_LABEL = { task: '待办', trivia: '琐事', worklog: '工作日志', goal: '目标', project: '项目', habit: '习惯', wish: '心愿', achievement: '成就', routine: '日常', hobby: '兴趣', memo: '备忘录', dailytask: '每日任务' };
 
   // 一条回收站记录涉及哪些原始条目，形如 ['tasks:t1', 'goals:g3']
   function trashSourceKeys(entry) {
@@ -1344,7 +1380,7 @@
   // 集合名 → 回收站的 kind 值，必须与 KIND_LABEL / undoMap 的键一致
   const TRASH_KIND = {
     tasks: 'task', projects: 'project', goals: 'goal', habits: 'habit', wishes: 'wish',
-    trivia: 'trivia', worklog: 'worklog', achievements: 'achievement', routines: 'routine', hobbies: 'hobby', memos: 'memo'
+    trivia: 'trivia', worklog: 'worklog', achievements: 'achievement', routines: 'routine', hobbies: 'hobby', memos: 'memo', dailytasks: 'dailytask'
   };
 
   // 记下「这个节点在树里的位置」，形如 [{ title: '根目标' }, { title: '子目标' }, ...]
@@ -1411,6 +1447,7 @@
     wish: e => putBack(S.wishes, e.items.wishes[0], e.idx),
     achievement: e => putBack(S.achievements, e.items.achievements[0], e.idx),
     habit: e => putBack(S.habits, e.items.habits[0], e.idx),
+    dailytask: e => putBack(S.dailytasks, e.items.dailytasks[0], e.idx),
     routine: e => putBack(S.routines, e.items.routines[0], e.idx),
     hobby: e => putBack(S.hobbies, e.items.hobbies[0], e.idx),
     memo: e => putBack(S.memos, e.items.memos[0], e.idx),
@@ -1809,7 +1846,7 @@
 
   // ---------- 渲染骨架 ----------
   const NAV = [
-    { group: '每日', items: [{ id: 'today', label: '今日总览', icon: 'sun' }] },
+    { group: '每日', items: [{ id: 'today', label: '今日总览', icon: 'sun' }, { id: 'dailytasks', label: '每日任务', icon: 'check' }] },
     { group: '规划', items: [{ id: 'tasks', label: '日程待办', icon: 'cal' }, { id: 'goals', label: '目标拆解', icon: 'target' }, { id: 'projects', label: '我的项目', icon: 'layers' }] },
     { group: '记录', items: [{ id: 'routines', label: '日常记录', icon: 'cycle' }, { id: 'habits', label: '习惯', icon: 'repeat' }, { id: 'hobbies', label: '兴趣爱好', icon: 'heart' }, { id: 'wishes', label: '心愿清单', icon: 'star' }, { id: 'memos', label: '备忘录', icon: 'note' }, { id: 'trivia', label: '琐事记录', icon: 'pen' }, { id: 'worklog', label: '工作日志', icon: 'book' }, { id: 'achievements', label: '成就', icon: 'trophy' }] }
   ];
@@ -1819,6 +1856,11 @@
     if (id === 'today' || id === 'tasks') {
       const st = statsOn(k);
       const left = st.taskTotal - st.taskDone;
+      return left > 0 ? String(left) : '';
+    }
+    if (id === 'dailytasks') {
+      const day = dailyDayByDate(TODAY_K);
+      const left = day ? day.items.filter(x => !x.done).length : 0;
       return left > 0 ? String(left) : '';
     }
     if (id === 'habits') {
@@ -1965,6 +2007,7 @@
 
   function go(route) {
     S.ui.route = route;
+    if (route === 'dailytasks') S.ui.calMonth = null;
     save();
     render(true);
   }
@@ -2009,6 +2052,7 @@
   function renderRoute() {
     switch (S.ui.route) {
       case 'tasks': return viewTasks();
+      case 'dailytasks': return viewDailyTasks();
       case 'goals': return viewGoals();
       case 'projects': return viewProjects();
       case 'routines': return viewRoutines();
@@ -2481,6 +2525,152 @@
   }
 
   // ---------- 习惯 ----------
+  // ---------- 每日任务 ----------
+  function dailyDayByDate(k) {
+    return (S.dailydays || []).find(d => d.date === k) || null;
+  }
+
+  // 任务池 → 今天的快照：新加的补进来、删掉的移除、改名同步；过去日期的快照一律不动
+  function ensureDailyDay() {
+    const k = TODAY_K;
+    let day = dailyDayByDate(k);
+    if (!day) {
+      day = { id: 'dd-' + k, date: k, items: [], ut: 0 };
+      S.dailydays.push(day);
+    }
+    const ids = new Set(S.dailytasks.map(t => t.id));
+    let changed = false;
+    S.dailytasks.forEach(t => {
+      let it = day.items.find(x => x.id === t.id);
+      if (!it) {
+        day.items.push({ id: t.id, name: t.name, icon: t.icon || 'check', done: false });
+        changed = true;
+      } else if (it.name !== t.name || it.icon !== (t.icon || 'check')) {
+        it.name = t.name; it.icon = t.icon || 'check'; changed = true;
+      }
+    });
+    const before = day.items.length;
+    day.items = day.items.filter(x => ids.has(x.id));
+    if (day.items.length !== before) changed = true;
+    if (changed) save();
+    return day;
+  }
+
+  function toggleDailyTask(id) {
+    const day = dailyDayByDate(TODAY_K);
+    if (!day) return;
+    const it = day.items.find(x => x.id === id);
+    if (!it) return;
+    it.done = !it.done;
+    save(); render(false);
+  }
+
+  function addDailyTask(text) {
+    const name = String(text || '').trim();
+    if (!name) return false;
+    S.dailytasks.push({ id: uid('dt'), name, icon: 'check', note: '' });
+    save();
+    return true;
+  }
+
+  function delDailyTask(id) {
+    const t = S.dailytasks.find(x => x.id === id);
+    if (!t) return;
+    const entry = { id: uid('r'), kind: 'dailytask', title: t.name, count: 1, idx: S.dailytasks.indexOf(t), items: { dailytasks: [t] } };
+    S.dailytasks.splice(entry.idx, 1);
+    pushTrash(entry);
+    save(); render(false);
+    toast(`已从任务池移除 <b>${esc(t.name)}</b>`, '撤销', () => { undoTrash(entry.id); render(false); toast('已撤销'); });
+  }
+
+  function viewDailyTasks() {
+    ensureDailyDay();
+    const k = S.ui.cursor > TODAY_K ? TODAY_K : S.ui.cursor;
+    const isToday = k === TODAY_K;
+    const day = dailyDayByDate(k);
+    const items = day ? day.items : [];
+    const doneN = items.filter(x => x.done).length;
+    const month = S.ui.calMonth || k.slice(0, 7);
+    const [yy, mm] = month.split('-').map(Number);
+    const first = new Date(yy, mm - 1, 1);
+    const daysInMonth = new Date(yy, mm, 0).getDate();
+    const offset = (first.getDay() + 6) % 7;
+
+    let h = `<div class="page-head">
+      <div>
+        <h1 class="page-title">每日任务</h1>
+        <div class="page-sub"><span>任务池 ${S.dailytasks.length} 项</span><span class="dot-sep"></span><span>今天 ${doneN}/${items.length} 完成</span></div>
+      </div>
+    </div>`;
+
+    h += `<div class="trivia-layout"><section class="card mini-cal">
+      <div class="cal-head">
+        <button class="icon-btn" data-act="cal-prev">${icon('chevL', 15)}</button>
+        <span class="cal-title">${yy} 年 ${mm} 月</span>
+        <button class="icon-btn" data-act="cal-next">${icon('chevR', 15)}</button>
+      </div>
+      <div class="cal-grid">`;
+    ['一', '二', '三', '四', '五', '六', '日'].forEach(d => { h += `<div class="cal-dow">${d}</div>`; });
+    for (let i = 0; i < offset; i++) h += `<div class="cal-day dim"></div>`;
+    for (let d = 1; d <= daysInMonth; d++) {
+      const key = `${yy}-${pad(mm)}-${pad(d)}`;
+      const future = key > TODAY_K;
+      const rec = dailyDayByDate(key);
+      const cls = [key === k ? 'sel' : '', key === TODAY_K ? 'today' : '', future ? 'dim' : ''].join(' ');
+      h += `<div class="cal-day ${cls}" ${future ? '' : `data-act="cal-day" data-date="${key}"`}>${d}${rec ? '<i class="cal-dot"></i>' : ''}</div>`;
+    }
+    h += `</div><div class="hr"></div>
+      <div class="muted" style="font-size:10.5px;line-height:1.7">带点的日子有记录。<br>过去的日子只能查看，不能打勾。</div>
+    </section>`;
+
+    h += `<section>
+      <div class="card dtask-card">
+        <div class="card-head"><span class="card-title">${isToday ? '今天的任务' : fmtMDW(k)}</span><span class="card-count">${doneN}/${items.length}</span></div>`;
+    if (!isToday) h += `<div class="muted" style="font-size:10.5px;margin:2px 0 8px">${relLabel(k)} · 只读回看</div>`;
+    if (!items.length) {
+      h += `<div class="card card-empty" style="padding:30px">${isToday ? '任务池还是空的，在下面添加每天要做的事。' : '那天没有任务记录。'}</div>`;
+    } else {
+      h += `<div class="dtask-list">`;
+      items.forEach(it => {
+        const box = isToday
+          ? `<button class="dtask-check ${it.done ? 'on' : ''}" data-act="daily-toggle" data-id="${esc(it.id)}" title="${it.done ? '取消完成' : '标记完成'}">${icon('check', 12)}</button>`
+          : `<span class="dtask-check ro ${it.done ? 'on' : ''}">${icon('check', 12)}</span>`;
+        h += `<div class="dtask-row ${it.done ? 'done' : ''}">
+          ${box}
+          <span class="dtask-ico">${icon(it.icon || 'check', 14)}</span>
+          <div class="dtask-name"><h3>${esc(it.name)}</h3></div>
+          ${it.done ? '<span class="dtask-tag">已完成</span>' : ''}
+        </div>`;
+      });
+      h += `</div>`;
+    }
+    h += `</div>`;
+
+    h += `<div class="card dtask-card" style="margin-top:14px">
+      <div class="card-head"><span class="card-title">任务池</span><span class="card-count">每天自动派发</span></div>
+      <div class="addbar" style="margin:10px 0 12px">
+        <span class="plus">${icon('plus', 15)}</span>
+        <input id="dailytaskAdd" placeholder="添加一项每天都要做的事，回车保存" autocomplete="off">
+      </div>`;
+    if (!S.dailytasks.length) {
+      h += `<div class="muted" style="font-size:11px;padding:6px 2px 12px">还没有任务。</div>`;
+    } else {
+      h += `<div class="dtask-list pool">`;
+      S.dailytasks.forEach(t => {
+        h += `<div class="dtask-row pool">
+          <span class="dtask-ico">${icon(t.icon || 'check', 14)}</span>
+          <div class="dtask-name"><h3>${esc(t.name)}</h3></div>
+          ${renameBtn({ coll: 'dailytasks', id: t.id, field: 'name' })}
+          <button class="row-x" data-act="dailytask-del" data-id="${esc(t.id)}" title="从任务池移除">${icon('trash', 26)}</button>
+        </div>`;
+      });
+      h += `</div>`;
+    }
+    h += `<div class="muted" style="font-size:10.5px;margin-top:10px;line-height:1.6">任务池的增删改只影响今天和以后；过去日期的清单保持不变。</div>
+      </div></section></div>`;
+    return h;
+  }
+
   function viewHabits() {
     const tab = S.ui.habitTab;
     const builds = S.habits.filter(h => h.kind === 'build');
@@ -3837,7 +4027,7 @@
   // 顶层条目：data-coll + data-id + data-field；嵌套子项再加 data-sub + data-iid
   const RENAME_LABEL = {
     tasks: '待办', trivia: '琐事', worklog: '工作日志', goals: '目标', projects: '项目',
-    wishes: '心愿', routines: '日常事项', hobbies: '兴趣爱好'
+    wishes: '心愿', routines: '日常事项', hobbies: '兴趣爱好', dailytasks: '每日任务'
   };
   function renameTarget(coll, id, sub, iid) {
     const parent = (S[coll] || []).find(x => x.id === id);
@@ -4123,7 +4313,10 @@
   }
 
   function shiftCursor(n) {
-    S.ui.cursor = iso(shift(parse(S.ui.cursor), n));
+    const next = iso(shift(parse(S.ui.cursor), n));
+    if (S.ui.route === 'dailytasks' && next > TODAY_K) return;
+    S.ui.cursor = next;
+    if (S.ui.route === 'dailytasks') S.ui.calMonth = S.ui.cursor.slice(0, 7);
     if (S.ui.route === 'trivia') S.ui.triviaDay = S.ui.cursor;
     if (S.ui.route === 'worklog') S.ui.worklogDay = S.ui.cursor;
     save();
@@ -4131,7 +4324,7 @@
   }
 
   function changeMonth(n) {
-    const daySel = S.ui.route === 'worklog' ? S.ui.worklogDay : S.ui.triviaDay;
+    const daySel = S.ui.route === 'worklog' ? S.ui.worklogDay : S.ui.route === 'dailytasks' ? S.ui.cursor : S.ui.triviaDay;
     const base = S.ui.calMonth || (daySel || S.ui.cursor).slice(0, 7);
     const d = new Date(Number(base.slice(0, 4)), Number(base.slice(5, 7)) - 1 + n, 1);
     S.ui.calMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
@@ -4152,10 +4345,18 @@
       case 'next-day': shiftCursor(1); break;
       case 'goto-today':
         S.ui.cursor = TODAY_K;
+        if (S.ui.route === 'dailytasks') S.ui.calMonth = TODAY_K.slice(0, 7);
         if (S.ui.route === 'trivia') S.ui.triviaDay = TODAY_K;
         if (S.ui.route === 'worklog') S.ui.worklogDay = TODAY_K;
         save(); render(true); break;
 
+      case 'daily-toggle':
+        if (S.ui.route !== 'dailytasks') break;
+        toggleDailyTask(id);
+        break;
+      case 'dailytask-del':
+        delDailyTask(id);
+        break;
       case 'palette': openPalette(); break;
       case 'capture': openCapture(); break;
       case 'summary': openSummary(); break;
@@ -4653,6 +4854,7 @@
       case 'cal-prev': changeMonth(-1); break;
       case 'cal-next': changeMonth(1); break;
       case 'cal-day': {
+        if (S.ui.route === 'dailytasks' && el.dataset.date > TODAY_K) break;
         S.ui.triviaDay = el.dataset.date;
         S.ui.worklogDay = el.dataset.date;
         S.ui.cursor = el.dataset.date;
@@ -4899,6 +5101,14 @@
       } else if (id === 'quickNote' || id === 'triviaAdd') {
         const date = id === 'triviaAdd' ? e.target.dataset.date : S.ui.cursor;
         if (addNote(e.target.value, date)) {
+          render(false);
+          const el = document.getElementById(id);
+          if (el) el.focus();
+        }
+        e.preventDefault();
+      } else if (id === 'dailytaskAdd') {
+        if (addDailyTask(e.target.value)) {
+          ensureDailyDay();
           render(false);
           const el = document.getElementById(id);
           if (el) el.focus();

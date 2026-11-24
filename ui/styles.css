@@ -792,6 +792,24 @@ svg{display:block}
 .wish-card.is-done:hover > .wish-add,
 .wish-card.is-done:hover > .wish-foot{opacity:.85}
 
+/* ============ 每日任务页 ============ */
+.dtask-card{padding:15px 16px}
+.dtask-list{display:flex;flex-direction:column;gap:6px}
+.dtask-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface)}
+.dtask-row.done{background:var(--fill-2)}
+.dtask-check{width:22px;height:22px;flex:0 0 auto;border-radius:6px;border:1.5px solid var(--line-strong);background:transparent;color:transparent;display:grid;place-items:center;padding:0;cursor:pointer;transition:.12s}
+.dtask-check:hover{border-color:var(--amber)}
+.dtask-check.on{background:hsl(var(--hue) 80% 57% / .85);border-color:hsl(var(--hue) 80% 57% / .85);color:var(--check-ok)}
+.dtask-check.ro{cursor:default}
+.dtask-check.ro:hover{border-color:var(--line-strong)}
+.dtask-check.ro.on:hover{border-color:hsl(var(--hue) 80% 57% / .85)}
+.dtask-ico{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto;background:hsl(var(--hue) 80% 57% / .08);color:var(--amber-2)}
+.dtask-name{min-width:0;flex:1}
+.dtask-name h3{font-size:13px;font-weight:500;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtask-row.done .dtask-name h3{color:var(--text-3);text-decoration:line-through}
+.dtask-tag{font-size:10px;color:var(--text-3);white-space:nowrap}
+.dtask-list.pool .dtask-row{padding:7px 10px}
+
 /* ============ 琐事页 ============ */
 .trivia-layout{display:grid;grid-template-columns:268px minmax(0,1fr);gap:15px;align-items:start}
 @media (max-width:1000px){.trivia-layout{grid-template-columns:1fr}}
