@@ -2513,6 +2513,7 @@
           <span class="status ${stCls}">${PROJECT_STATUS[p.status]}</span>
         </div>
         <h3>${esc(p.name)}</h3>
+        <button class="pintro ${p.note ? '' : 'empty'}" data-act="project-intro-edit" data-id="${p.id}" title="编辑项目简介">${p.note ? esc(p.note) : icon('plus', 12) + ' 写简介'}</button>
         <div class="pnext">${p.next
           ? `<span>下一步</span><b class="${p.nextDone ? 'fin' : ''}">${esc(p.next)}</b>${p.nextDone ? `<span class="pnext-done">已完成</span><button class="pnext-add" data-act="project-next-edit" data-id="${p.id}" title="写下一个下一步">${icon('plus', 12)} 写下一个</button>` : `<button class="pnext-edit" data-act="project-next-edit" data-id="${p.id}" title="修改下一步">${icon('pen', 12)}</button>`}`
           : `<button class="pnext-add" data-act="project-next-edit" data-id="${p.id}">${icon('plus', 12)} 写一个下一步</button>`}</div>
@@ -3670,7 +3671,11 @@
       h += `<div class="muted" style="font-size:12px;margin-bottom:8px">还没有下一步，写一个能直接动手的小事。</div>`;
     }
     h += `<button class="btn sm ${p.nextDone ? 'btn-amber' : ''}" data-act="project-next-edit" data-id="${p.id}">${p.nextDone ? icon('plus', 12) + ' 写下一个下一步' : p.next ? icon('pen', 12) + ' 修改' : icon('plus', 12) + ' 写一个下一步'}</button></div>`;
-    if (p.note) h += `<div class="drawer-section"><h4>项目说明</h4><div class="muted" style="font-size:12px;line-height:1.75">${esc(p.note)}</div></div>`;
+    h += `<div class="drawer-section"><h4>项目简介</h4>`;
+    h += p.note
+      ? `<div class="muted" style="font-size:12px;line-height:1.75;white-space:pre-wrap;margin-bottom:8px">${esc(p.note)}</div>`
+      : `<div class="muted" style="font-size:12px;margin-bottom:8px">还没写简介，用几句话说明这个项目要做什么。</div>`;
+    h += `<button class="btn sm" data-act="project-intro-edit" data-id="${p.id}">${p.note ? icon('pen', 12) + ' 编辑简介' : icon('plus', 12) + ' 写简介'}</button></div>`;
 
     h += `<div class="drawer-section"><h4>关联任务 · ${done}/${tasks.length}</h4>`;
     if (!tasks.length) h += `<div class="muted" style="font-size:11.5px">还没有关联任务。</div>`;
@@ -4005,7 +4010,8 @@
   function openNewProject() {
     openModal(modalShell('新项目', '有交付物、有结束点的一件事。',
       `<div class="field"><label>项目名</label><input class="input" id="npName" placeholder="例：书房改造"></div>
-       <div class="field"><label>下一步（可以之后补）</label><input class="input" id="npNext" placeholder="例：量窗帘尺寸"></div>`,
+       <div class="field"><label>下一步（可以之后补）</label><input class="input" id="npNext" placeholder="例：量窗帘尺寸"></div>
+       <div class="field"><label>项目简介（可以之后补）</label><textarea class="input" id="npNote" rows="3" placeholder="用几句话说明这个项目要做什么"></textarea></div>`,
       `<button class="btn btn-ghost" data-act="m-close">取消</button>
        <button class="btn btn-amber" data-act="project-create">创建</button>`));
   }
@@ -4021,6 +4027,17 @@
        <button class="btn btn-ghost" data-act="m-close">取消</button>
        <button class="btn btn-amber" data-act="project-next-save" data-id="${p.id}">保存</button>`));
     setTimeout(() => { const el = document.getElementById('pnNext'); if (el) el.focus(); }, 40);
+  }
+
+  function openProjectIntro(id) {
+    const p = projById(id);
+    if (!p) return;
+    openModal(modalShell('项目简介', '用几句话说明这个项目要做什么，留空就是没写。',
+      `<div class="field"><label>${esc(p.name)} · 简介</label><textarea class="input" id="piNote" rows="4" placeholder="例：把这套原型变成真正能用的桌面软件">${esc(p.note || '')}</textarea></div>`,
+      `${p.note ? `<button class="btn btn-ghost" data-act="project-intro-clear" data-id="${p.id}">清空</button>` : ''}
+       <button class="btn btn-ghost" data-act="m-close">取消</button>
+       <button class="btn btn-amber" data-act="project-intro-save" data-id="${p.id}">保存</button>`));
+    setTimeout(() => { const el = document.getElementById('piNote'); if (el) el.focus(); }, 40);
   }
 
   // ---------- 通用改名 ----------
@@ -4624,6 +4641,25 @@
         }
         break;
       }
+      case 'project-intro-edit': { if (projById(id)) openProjectIntro(id); break; }
+      case 'project-intro-save': {
+        const p = projById(id);
+        if (!p) break;
+        p.note = ((document.getElementById('piNote') || {}).value || '').trim();
+        save(); closeModal(); render(false);
+        if (drawerOpen()) drawerProject(p.id);
+        toast(p.note ? '项目简介已更新' : '项目简介已清空');
+        break;
+      }
+      case 'project-intro-clear': {
+        const p = projById(id);
+        if (!p) break;
+        p.note = '';
+        save(); closeModal(); render(false);
+        if (drawerOpen()) drawerProject(p.id);
+        toast('项目简介已清空');
+        break;
+      }
       case 'project-next-edit': { const p = projById(id); openProjectNext(id, !!(p && p.nextDone)); break; }
       case 'project-next-save': {
         const p = projById(id);
@@ -5007,7 +5043,8 @@
         const name = (document.getElementById('npName') || {}).value || '';
         if (!name.trim()) break;
         const next = (document.getElementById('npNext') || {}).value || '';
-        S.projects.push({ id: uid('p'), name: name.trim(), color: '#E9A33C', status: 'ing', progress: 0, next: next.trim(), due: null, note: '' });
+        const note = (document.getElementById('npNote') || {}).value || '';
+        S.projects.push({ id: uid('p'), name: name.trim(), color: '#E9A33C', status: 'ing', progress: 0, next: next.trim(), due: null, note: note.trim() });
         save(); closeModal(); render(false); toast('项目已创建');
         break;
       }
