@@ -1243,3 +1243,54 @@ svg{display:block}
 .md-body img{max-width:100%;border-radius:8px;margin:4px 0}
 
 .no-anim *,.no-anim *::before,.no-anim *::after{transition:none!important;animation:none!important}
+
+/* ============ 记账 ============ */
+.led-month{display:flex;align-items:center;gap:8px}
+.led-month-title{font-size:15px;font-weight:600;min-width:108px;text-align:center;font-variant-numeric:tabular-nums}
+.led-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:15px}
+@media (max-width:820px){.led-sum{grid-template-columns:1fr}}
+.led-sum-card{padding:13px 15px}
+.led-sum-num{font-size:23px;font-weight:600;margin-top:6px;letter-spacing:-.02em}
+.led-sum-num.income{color:var(--green-text)}
+.led-sum-num.expense{color:var(--red-text)}
+.led-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:15px;align-items:start}
+@media (max-width:1000px){.led-layout{grid-template-columns:1fr}}
+.led-cat-block + .led-cat-block{margin-top:6px}
+.led-cat-title{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--text-3);margin-bottom:9px}
+.led-cat-title span:last-child{color:var(--text-2)}
+.led-bar-row{display:grid;grid-template-columns:76px minmax(0,1fr) 92px 34px;gap:8px;align-items:center;margin:7px 0;font-size:11.5px}
+.led-bar-name{color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.led-bar-track{height:7px;border-radius:5px;background:var(--track);overflow:hidden}
+.led-bar-fill{display:block;height:100%;border-radius:5px}
+.led-bar-fill.expense{background:var(--red)}
+.led-bar-fill.income{background:var(--green)}
+.led-bar-num{text-align:right;color:var(--text)}
+.led-bar-pct{text-align:right;color:var(--text-3);font-size:10.5px}
+.led-year{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}
+.led-year th,.led-year td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line)}
+.led-year th:first-child,.led-year td:first-child{text-align:left}
+.led-year th{color:var(--text-3);font-weight:500}
+.led-year td{color:var(--text-2)}
+.led-year tr.on td{color:var(--amber-2);background:var(--amber-dim)}
+.led-year tfoot td{border-top:1px solid var(--line-strong);border-bottom:0;color:var(--text);font-weight:600}
+.led-day{display:flex;align-items:center;gap:8px;margin:14px 2px 5px;font-size:11.5px;color:var(--text-3)}
+.led-day-count{font-size:10.5px}
+.led-entry{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;font-size:12.5px}
+.led-entry:hover{background:var(--hover)}
+.led-kind{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:10.5px;flex:0 0 auto}
+.led-kind.expense{color:var(--red-text);background:hsl(var(--red-hue) 64% 65% / .12)}
+.led-kind.income{color:var(--green-text);background:hsl(155 42% 59% / .14)}
+.led-cat{color:var(--text);min-width:52px}
+.led-note{flex:1;min-width:0;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.led-entry .icon-btn{opacity:.5;flex:0 0 auto}
+.led-entry:hover .icon-btn{opacity:1}
+.led-amount{min-width:96px;text-align:right;font-weight:600;font-size:13px}
+.led-amount.income{color:var(--green-text)}
+.led-amount.expense{color:var(--red-text)}
+.led-cat-head{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--text-2);margin:12px 0 6px}
+.led-cat-head:first-child{margin-top:4px}
+.led-cat-row{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:7px}
+.led-cat-row:hover{background:var(--hover)}
+.led-cat-name{flex:1;min-width:0;font-size:12.5px}
+.led-cat-row .icon-btn{opacity:.5}
+.led-cat-row:hover .icon-btn{opacity:1}

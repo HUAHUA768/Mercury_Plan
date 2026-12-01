@@ -20,6 +20,7 @@
   const uid = p => p + Math.random().toString(36).slice(2, 8);
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const sum = arr => arr.reduce((a, b) => a + b, 0);
+  const money = n => '¥' + Number(n || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   function fmtMD(k) { const d = parse(k); return `${d.getMonth() + 1}月${d.getDate()}日`; }
   function fmtMDW(k) { const d = parse(k); return `${d.getMonth() + 1}月${d.getDate()}日 周${DOW[d.getDay()]}`; }
@@ -87,7 +88,8 @@
     trash: '<path d="M4 6.6h16"/><path d="M9.4 6.6V4.7c0-.6.5-1.1 1.1-1.1h3c.6 0 1.1.5 1.1 1.1v1.9"/><path d="M6.2 6.6l.9 12.6c.06.9.8 1.6 1.7 1.6h6.4c.9 0 1.64-.7 1.7-1.6l.9-12.6"/><path d="M10.2 10.4v6.6M13.8 10.4v6.6"/>',
     restore: '<path d="M3.4 11.6l8.6-7.4 8.6 7.4"/><path d="M5.9 10.2v9.2h12.2v-9.2"/><path d="M12 20.2v-6M9.4 16.4l2.6-2.6 2.6 2.6"/>',
     syncRing: '<path d="M20.6 12a8.6 8.6 0 11-3.1-6.6"/><path d="M17.6 2.4v3.8h-3.8"/>',
-    cloudCheck: '<path d="M7.2 18h9.4a3.6 3.6 0 00.5-7.2 5.2 5.2 0 00-9.9-1.3A3.7 3.7 0 007.2 18z"/><path d="M9.9 13.9l1.9 1.9 3.4-3.5"/>'
+    cloudCheck: '<path d="M7.2 18h9.4a3.6 3.6 0 00.5-7.2 5.2 5.2 0 00-9.9-1.3A3.7 3.7 0 007.2 18z"/><path d="M9.9 13.9l1.9 1.9 3.4-3.5"/>',
+    wallet: '<rect x="3" y="6" width="18" height="13" rx="2.6"/><path d="M3 10h18"/><path d="M16.4 14.6h2"/><path d="M6 6V4.6c0-.9.7-1.6 1.6-1.6h9.3"/>'
   };
   function icon(name, size) {
     return `<svg viewBox="0 0 24 24" width="${size || 18}" height="${size || 18}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${I[name] || ''}</svg>`;
@@ -412,14 +414,46 @@
       });
     }
 
+    // 记账：分类分支出 / 收入两套，流水只存 catId，改名不影响旧账
+    const ledgerCats = [
+      { id: 'lc1', name: '餐饮', kind: 'expense' },
+      { id: 'lc2', name: '交通', kind: 'expense' },
+      { id: 'lc3', name: '购物', kind: 'expense' },
+      { id: 'lc4', name: '居住', kind: 'expense' },
+      { id: 'lc5', name: '娱乐', kind: 'expense' },
+      { id: 'lc6', name: '医疗', kind: 'expense' },
+      { id: 'lc7', name: '其他', kind: 'expense' },
+      { id: 'lc8', name: '工资', kind: 'income' },
+      { id: 'lc9', name: '兼职', kind: 'income' },
+      { id: 'lc10', name: '其他收入', kind: 'income' }
+    ];
+    const d0 = parse(k);
+    const lastMonth = iso(new Date(d0.getFullYear(), d0.getMonth() - 1, 15));
+    const lastYear = iso(new Date(d0.getFullYear() - 1, d0.getMonth(), 15));
+    const ledger = [
+      { id: 'lg1', date: k, kind: 'expense', catId: 'lc1', amount: 32, note: '午餐' },
+      { id: 'lg2', date: k, kind: 'expense', catId: 'lc2', amount: 6, note: '地铁' },
+      { id: 'lg3', date: y1, kind: 'expense', catId: 'lc1', amount: 58.5, note: '和同事吃火锅' },
+      { id: 'lg4', date: m3, kind: 'expense', catId: 'lc3', amount: 239, note: '键盘轴体' },
+      { id: 'lg5', date: m30, kind: 'expense', catId: 'lc4', amount: 1800, note: '房租' },
+      { id: 'lg6', date: iso(shift(TODAY, -12)), kind: 'income', catId: 'lc8', amount: 12000, note: '工资' },
+      { id: 'lg7', date: lastMonth, kind: 'expense', catId: 'lc4', amount: 1800, note: '房租' },
+      { id: 'lg8', date: lastMonth, kind: 'income', catId: 'lc8', amount: 12000, note: '工资' },
+      { id: 'lg9', date: lastMonth, kind: 'expense', catId: 'lc1', amount: 860, note: '这个月吃饭' },
+      { id: 'lg10', date: lastMonth, kind: 'income', catId: 'lc9', amount: 800, note: '接了个小活' },
+      { id: 'lg11', date: lastYear, kind: 'income', catId: 'lc8', amount: 11000, note: '工资' },
+      { id: 'lg12', date: lastYear, kind: 'expense', catId: 'lc5', amount: 299, note: '看了场演唱会' }
+    ];
+
     return {
       v: 1,
       meta: { demo: true, seedDate: k },
-      tasks, projects, goals, habits, wishes, trivia, worklog, achievements, routines, hobbies, memos, dailytasks, dailydays, trash: [],
+      tasks, projects, goals, habits, wishes, trivia, worklog, achievements, routines, hobbies, memos, dailytasks, dailydays,
+      ledgerCats, ledger, trash: [],
       ui: {
         route: 'today', cursor: k, taskView: 'day', habitTab: 'build', routineTab: 'all',
         goalId: 'g22', expanded: { g1: false, g2: true, g22: true, g12: true, g13: true, g3: true },
-        focusDone: {}, calMonth: null, triviaDay: k, memoId: 'mn1'
+        focusDone: {}, calMonth: null, triviaDay: k, memoId: 'mn1', ledgerMonth: k.slice(0, 7)
       }
     };
   }
@@ -430,10 +464,10 @@
       v: 2,
       meta: { tomb: {}, ut: 0 },
       tasks: [], projects: [], goals: [], habits: [], wishes: [], trivia: [], worklog: [], achievements: [],
-      routines: [], hobbies: [], memos: [], dailytasks: [], dailydays: [], trash: [],
+      routines: [], hobbies: [], memos: [], dailytasks: [], dailydays: [], ledgerCats: [], ledger: [], trash: [],
       ui: {
         route: 'today', cursor: TODAY_K, taskView: 'day', habitTab: 'build', routineTab: 'all',
-        goalId: null, expanded: {}, focusDone: {}, calMonth: null, triviaDay: TODAY_K, memoId: null
+        goalId: null, expanded: {}, focusDone: {}, calMonth: null, triviaDay: TODAY_K, memoId: null, ledgerMonth: TODAY_K.slice(0, 7)
       }
     };
   }
@@ -457,17 +491,20 @@
   if (!Array.isArray(S.worklog)) S.worklog = [];
   if (!Array.isArray(S.dailytasks)) S.dailytasks = [];
   if (!Array.isArray(S.dailydays)) S.dailydays = [];
+  if (!Array.isArray(S.ledgerCats)) S.ledgerCats = [];
+  if (!Array.isArray(S.ledger)) S.ledger = [];
   S.dailydays.forEach(d => { if (!Array.isArray(d.items)) d.items = []; });
   S.routines.forEach(r => { if (!Array.isArray(r.logs)) r.logs = []; });
   S.hobbies.forEach(h => { if (!Array.isArray(h.logs)) h.logs = []; });
   S.wishes.forEach(w => { if (!Array.isArray(w.items)) w.items = []; });
   if (!S.ui) S.ui = {};
   if (!S.ui.routineTab) S.ui.routineTab = 'all';
+  if (!S.ui.ledgerMonth) S.ui.ledgerMonth = TODAY_K.slice(0, 7);
   if (S.v !== 2) { S.v = 2; }
 
   // ---------- 多设备同步：每条记录的修改时间 ----------
   // 每条记录带一个 ut（修改时间戳），内存里带墓碑 tomb，合并时按条目取新、按墓碑删旧。
-  const SYNC_COLLECTIONS = ['tasks', 'projects', 'goals', 'habits', 'wishes', 'trivia', 'worklog', 'achievements', 'routines', 'hobbies', 'memos', 'dailytasks', 'dailydays', 'trash'];
+  const SYNC_COLLECTIONS = ['tasks', 'projects', 'goals', 'habits', 'wishes', 'trivia', 'worklog', 'achievements', 'routines', 'hobbies', 'memos', 'dailytasks', 'dailydays', 'ledgerCats', 'ledger', 'trash'];
 
   if (!S.meta || typeof S.meta !== 'object') S.meta = {};
   if (!S.meta.tomb || typeof S.meta.tomb !== 'object') S.meta.tomb = {};
@@ -551,7 +588,7 @@
 
   const BACKUP_FORMAT = 'mercury-plan-backup';
   const BACKUP_VERSION = 1;
-  const BACKUP_ARRAYS = ['tasks', 'projects', 'goals', 'habits', 'wishes', 'trivia', 'worklog', 'achievements', 'routines', 'hobbies', 'memos', 'dailytasks', 'dailydays', 'trash'];
+  const BACKUP_ARRAYS = ['tasks', 'projects', 'goals', 'habits', 'wishes', 'trivia', 'worklog', 'achievements', 'routines', 'hobbies', 'memos', 'dailytasks', 'dailydays', 'ledgerCats', 'ledger', 'trash'];
 
   function createBackup() {
     return {
@@ -639,6 +676,8 @@
       if (payload.data && !Array.isArray(payload.data.memos)) payload.data.memos = [];
       if (payload.data && !Array.isArray(payload.data.dailytasks)) payload.data.dailytasks = [];
       if (payload.data && !Array.isArray(payload.data.dailydays)) payload.data.dailydays = [];
+      if (payload.data && !Array.isArray(payload.data.ledgerCats)) payload.data.ledgerCats = [];
+      if (payload.data && !Array.isArray(payload.data.ledger)) payload.data.ledger = [];
       validateBackup(payload);
       const imported = clone(payload.data);
       imported.routines.forEach(r => { if (!Array.isArray(r.logs)) r.logs = []; });
@@ -844,6 +883,8 @@
       if (payload.data && !Array.isArray(payload.data.memos)) payload.data.memos = [];
       if (payload.data && !Array.isArray(payload.data.dailytasks)) payload.data.dailytasks = [];
       if (payload.data && !Array.isArray(payload.data.dailydays)) payload.data.dailydays = [];
+      if (payload.data && !Array.isArray(payload.data.ledgerCats)) payload.data.ledgerCats = [];
+      if (payload.data && !Array.isArray(payload.data.ledger)) payload.data.ledger = [];
       validateBackup(payload);
       const imported = clone(payload.data);
       imported.routines.forEach(r => { if (!Array.isArray(r.logs)) r.logs = []; });
@@ -1362,7 +1403,7 @@
   // 删除都走这里：进回收站 → 可撤销 → 设置里还能「恢复删除」
   const TRASH_LIMIT = 40;
   const clone = o => (typeof structuredClone === 'function' ? structuredClone(o) : JSON.parse(JSON.stringify(o)));
-  const KIND_LABEL = { task: '待办', trivia: '琐事', worklog: '工作日志', goal: '目标', project: '项目', habit: '习惯', wish: '心愿', achievement: '成就', routine: '日常', hobby: '兴趣', memo: '备忘录', dailytask: '每日任务' };
+  const KIND_LABEL = { task: '待办', trivia: '琐事', worklog: '工作日志', goal: '目标', project: '项目', habit: '习惯', wish: '心愿', achievement: '成就', routine: '日常', hobby: '兴趣', memo: '备忘录', dailytask: '每日任务', ledger: '记账', ledgercat: '分类' };
 
   // 一条回收站记录涉及哪些原始条目，形如 ['tasks:t1', 'goals:g3']
   function trashSourceKeys(entry) {
@@ -1380,7 +1421,8 @@
   // 集合名 → 回收站的 kind 值，必须与 KIND_LABEL / undoMap 的键一致
   const TRASH_KIND = {
     tasks: 'task', projects: 'project', goals: 'goal', habits: 'habit', wishes: 'wish',
-    trivia: 'trivia', worklog: 'worklog', achievements: 'achievement', routines: 'routine', hobbies: 'hobby', memos: 'memo', dailytasks: 'dailytask'
+    trivia: 'trivia', worklog: 'worklog', achievements: 'achievement', routines: 'routine', hobbies: 'hobby', memos: 'memo', dailytasks: 'dailytask',
+    ledger: 'ledger', ledgerCats: 'ledgercat'
   };
 
   // 记下「这个节点在树里的位置」，形如 [{ title: '根目标' }, { title: '子目标' }, ...]
@@ -1451,6 +1493,8 @@
     routine: e => putBack(S.routines, e.items.routines[0], e.idx),
     hobby: e => putBack(S.hobbies, e.items.hobbies[0], e.idx),
     memo: e => putBack(S.memos, e.items.memos[0], e.idx),
+    ledger: e => putBack(S.ledger, e.items.ledger[0], e.idx),
+    ledgercat: e => putBack(S.ledgerCats, e.items.ledgerCats[0], e.idx),
     project: e => {
       putBack(S.projects, e.items.projects[0], e.idx);
       const p = e.items.projects[0];
@@ -1848,7 +1892,7 @@
   const NAV = [
     { group: '每日', items: [{ id: 'today', label: '今日总览', icon: 'sun' }, { id: 'dailytasks', label: '每日任务', icon: 'check' }] },
     { group: '规划', items: [{ id: 'tasks', label: '日程待办', icon: 'cal' }, { id: 'goals', label: '目标拆解', icon: 'target' }, { id: 'projects', label: '我的项目', icon: 'layers' }] },
-    { group: '记录', items: [{ id: 'routines', label: '日常记录', icon: 'cycle' }, { id: 'habits', label: '习惯', icon: 'repeat' }, { id: 'hobbies', label: '兴趣爱好', icon: 'heart' }, { id: 'wishes', label: '心愿清单', icon: 'star' }, { id: 'memos', label: '备忘录', icon: 'note' }, { id: 'trivia', label: '琐事记录', icon: 'pen' }, { id: 'worklog', label: '工作日志', icon: 'book' }, { id: 'achievements', label: '成就', icon: 'trophy' }] }
+    { group: '记录', items: [{ id: 'routines', label: '日常记录', icon: 'cycle' }, { id: 'habits', label: '习惯', icon: 'repeat' }, { id: 'hobbies', label: '兴趣爱好', icon: 'heart' }, { id: 'wishes', label: '心愿清单', icon: 'star' }, { id: 'ledger', label: '记账', icon: 'wallet' }, { id: 'memos', label: '备忘录', icon: 'note' }, { id: 'trivia', label: '琐事记录', icon: 'pen' }, { id: 'worklog', label: '工作日志', icon: 'book' }, { id: 'achievements', label: '成就', icon: 'trophy' }] }
   ];
 
   function navExtra(id) {
@@ -2063,6 +2107,7 @@
       case 'worklog': return viewWorklog();
       case 'memos': return viewMemos();
       case 'achievements': return viewAchievements();
+      case 'ledger': return viewLedger();
       default: return viewToday();
     }
   }
@@ -2837,6 +2882,178 @@
       h += `</div>`;
     }
     return h;
+  }
+
+  // ---------- 记账 ----------
+  function catOpts(kind, selected) {
+    const list = S.ledgerCats.filter(c => c.kind === kind);
+    if (!list.length) return '<option value="">（还没有分类，先去管理分类）</option>';
+    return list.map(c => `<option value="${esc(c.id)}"${c.id === selected ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+  }
+
+  function ledStats(month, kind) {
+    const rows = S.ledger.filter(e => e.date.slice(0, 7) === month && e.kind === kind);
+    const total = rows.reduce((a, e) => a + (Number(e.amount) || 0), 0);
+    const map = {};
+    rows.forEach(e => { map[e.catId] = (map[e.catId] || 0) + (Number(e.amount) || 0); });
+    const list = Object.keys(map).map(catId => {
+      const c = S.ledgerCats.find(x => x.id === catId);
+      return { name: c ? c.name : '未分类', amount: map[catId], pct: total ? map[catId] / total * 100 : 0 };
+    }).sort((a, b) => b.amount - a.amount);
+    return { total, list };
+  }
+
+  function ledBarBlock(title, stat, kind) {
+    let h = `<div class="led-cat-block"><div class="led-cat-title"><span>${title}</span><span class="mono">${money(stat.total)}</span></div>`;
+    if (!stat.list.length) h += `<div class="card-empty">这个月还没有${title}记录</div>`;
+    stat.list.forEach(x => {
+      h += `<div class="led-bar-row">
+        <span class="led-bar-name">${esc(x.name)}</span>
+        <span class="led-bar-track"><i class="led-bar-fill ${kind}" style="width:${x.pct.toFixed(1)}%"></i></span>
+        <span class="led-bar-num mono">${money(x.amount)}</span>
+        <span class="led-bar-pct mono">${x.pct.toFixed(0)}%</span>
+      </div>`;
+    });
+    return h + `</div>`;
+  }
+
+  function viewLedger() {
+    const month = S.ui.ledgerMonth || TODAY_K.slice(0, 7);
+    const [yy, mm] = month.split('-').map(Number);
+    const list = S.ledger.filter(e => e.date.slice(0, 7) === month);
+    const income = ledStats(month, 'income');
+    const expense = ledStats(month, 'expense');
+    const balance = income.total - expense.total;
+
+    let h = `<div class="page-head">
+      <div>
+        <h1 class="page-title">记账</h1>
+        <div class="page-sub"><span>${S.ledger.length} 笔流水</span><span class="dot-sep"></span><span>${S.ledgerCats.length} 个分类</span></div>
+      </div>
+      <div class="page-actions">
+        <button class="btn" data-act="led-cats">${icon('layers', 15)} 管理分类</button>
+        <button class="btn btn-amber" data-act="led-new">${icon('plus', 15)} 记一笔</button>
+      </div>
+    </div>`;
+
+    h += `<div class="led-month" style="margin-bottom:14px">
+      <button class="icon-btn" data-act="led-prev" title="上个月">${icon('chevL', 16)}</button>
+      <span class="led-month-title">${yy} 年 ${mm} 月</span>
+      <button class="icon-btn" data-act="led-next" title="下个月">${icon('chevR', 16)}</button>
+      <button class="pill-today" data-act="led-today">回到本月</button>
+    </div>`;
+
+    h += `<div class="led-sum">
+      <div class="card led-sum-card"><div class="muted" style="font-size:11px">收入</div><div class="led-sum-num income mono">${money(income.total)}</div></div>
+      <div class="card led-sum-card"><div class="muted" style="font-size:11px">支出</div><div class="led-sum-num expense mono">${money(expense.total)}</div></div>
+      <div class="card led-sum-card"><div class="muted" style="font-size:11px">结余</div><div class="led-sum-num ${balance < 0 ? 'expense' : ''} mono">${money(balance)}</div></div>
+    </div>`;
+
+    h += `<div class="led-layout">
+      <section class="card">
+        <div class="card-head"><div class="card-title">分类占比</div><div class="card-count">${month}</div></div>
+        ${ledBarBlock('支出', expense, 'expense')}
+        <div class="hr"></div>
+        ${ledBarBlock('收入', income, 'income')}
+      </section>
+      <section class="card">
+        <div class="card-head"><div class="card-title">年度汇总</div><div class="card-count">${yy} 年</div></div>
+        <table class="led-year">
+          <thead><tr><th>月份</th><th>收入</th><th>支出</th><th>结余</th></tr></thead><tbody>`;
+    let yIn = 0, yOut = 0;
+    for (let m = 1; m <= 12; m++) {
+      const key = `${yy}-${pad(m)}`;
+      const rows = S.ledger.filter(e => e.date.slice(0, 7) === key);
+      const inc = rows.filter(e => e.kind === 'income').reduce((a, e) => a + (Number(e.amount) || 0), 0);
+      const out = rows.filter(e => e.kind === 'expense').reduce((a, e) => a + (Number(e.amount) || 0), 0);
+      yIn += inc; yOut += out;
+      h += `<tr class="${key === month ? 'on' : ''}"><td>${m} 月</td><td>${inc ? money(inc) : '—'}</td><td>${out ? money(out) : '—'}</td><td>${money(inc - out)}</td></tr>`;
+    }
+    h += `</tbody><tfoot><tr><td>全年</td><td>${money(yIn)}</td><td>${money(yOut)}</td><td>${money(yIn - yOut)}</td></tr></tfoot></table>
+      </section>
+    </div>`;
+
+    h += `<section class="card" style="margin-top:15px">
+      <div class="card-head"><div class="card-title">本月流水</div><div class="card-count">${list.length} 笔</div></div>`;
+    if (!list.length) {
+      h += `<div class="card-empty">这个月还没有记账。<br>点右上角「记一笔」开始。</div>`;
+    } else {
+      const groups = [];
+      list.slice().sort((a, b) => b.date.localeCompare(a.date)).forEach(e => {
+        let g = groups.find(x => x.date === e.date);
+        if (!g) { g = { date: e.date, items: [] }; groups.push(g); }
+        g.items.push(e);
+      });
+      groups.forEach(g => {
+        h += `<div class="led-day">${fmtMDW(g.date)}<span class="led-day-count">${g.items.length} 笔</span></div>`;
+        g.items.forEach(e => {
+          const c = S.ledgerCats.find(x => x.id === e.catId);
+          h += `<div class="led-entry">
+            <span class="led-kind ${e.kind}">${e.kind === 'income' ? '收' : '支'}</span>
+            <span class="led-cat">${esc(c ? c.name : '未分类')}</span>
+            <span class="led-note">${esc(e.note || '')}</span>
+            ${renameBtn({ coll: 'ledger', id: e.id, field: 'note', icon: true })}
+            <button class="icon-btn" data-act="led-del" data-id="${e.id}" title="删除这笔账">${icon('trash', 16)}</button>
+            <span class="led-amount mono ${e.kind}">${e.kind === 'income' ? '+' : '−'}${money(e.amount)}</span>
+          </div>`;
+        });
+      });
+    }
+    h += `</section>`;
+    return h;
+  }
+
+  function openLedgerEntry() {
+    openModal(modalShell('记一笔', '选类型、选分类、填金额；日期可以补记往日。',
+      `<div class="field"><label>类型</label>
+         <select class="input" id="leKind"><option value="expense">支出</option><option value="income">收入</option></select>
+       </div>
+       <div class="field"><label>分类</label><select class="input" id="leCat">${catOpts('expense')}</select></div>
+       <div class="field"><label>金额（元）</label><input class="input" id="leAmount" type="number" min="0.01" step="0.01" placeholder="0.00"></div>
+       <div class="field"><label>日期</label><input class="input" id="leDate" type="date" value="${TODAY_K}"></div>
+       <div class="field"><label>备注（可选）</label><input class="input" id="leNote" placeholder="买了什么 / 什么收入"></div>`,
+      `<button class="btn btn-ghost" data-act="m-close">取消</button>
+       <button class="btn btn-amber" data-act="led-save">保存</button>`));
+    const sel = document.getElementById('leKind');
+    if (sel) sel.addEventListener('change', () => {
+      const catSel = document.getElementById('leCat');
+      if (catSel) catSel.innerHTML = catOpts(sel.value);
+    });
+    setTimeout(() => { const el = document.getElementById('leAmount'); if (el) el.focus(); }, 45);
+  }
+
+  function openLedgerCats() {
+    const rows = (kind, title) => {
+      const list = S.ledgerCats.filter(c => c.kind === kind);
+      let html = `<div class="led-cat-head">${title}<span class="muted">${list.length} 个</span></div>`;
+      html += list.length ? list.map(c => `<div class="led-cat-row">
+        <span class="led-cat-name">${esc(c.name)}</span>
+        ${renameBtn({ coll: 'ledgerCats', id: c.id, field: 'name', icon: true })}
+        <button class="icon-btn" data-act="led-cat-del" data-id="${c.id}" title="删除分类">${icon('trash', 16)}</button>
+      </div>`).join('') : `<div class="muted" style="font-size:11px;padding:6px 2px">还没有分类</div>`;
+      return html;
+    };
+    openModal(modalShell('管理分类', '支出和收入各一套；有流水的分类不能删除，可以改名。',
+      rows('expense', '支出分类') + rows('income', '收入分类') +
+      `<div class="hr" style="margin:12px 0"></div>
+       <div class="field" style="margin-bottom:0"><label>新增分类</label>
+         <div class="flex" style="gap:8px">
+           <input class="input" id="lcName" placeholder="分类名">
+           <select class="input" id="lcKind" style="width:100px;flex:0 0 100px"><option value="expense">支出</option><option value="income">收入</option></select>
+         </div>
+       </div>`,
+      `<button class="btn btn-ghost" data-act="m-close">完成</button>
+       <button class="btn btn-amber" data-act="led-cat-create">添加分类</button>`));
+  }
+
+  function delLedger(id) {
+    const e = S.ledger.find(x => x.id === id);
+    if (!e) return;
+    const entry = { id: uid('r'), kind: 'ledger', title: `${e.kind === 'income' ? '收入' : '支出'} ${money(e.amount)}`, count: 1, meta: e.date, idx: S.ledger.indexOf(e), items: { ledger: [e] } };
+    S.ledger.splice(entry.idx, 1);
+    pushTrash(entry);
+    save(); render(false);
+    toast('已删除这笔账', '撤销', () => { undoTrash(entry.id); render(false); toast('已撤销删除'); });
   }
 
   // ---------- 琐事 ----------
@@ -4044,7 +4261,8 @@
   // 顶层条目：data-coll + data-id + data-field；嵌套子项再加 data-sub + data-iid
   const RENAME_LABEL = {
     tasks: '待办', trivia: '琐事', worklog: '工作日志', goals: '目标', projects: '项目',
-    wishes: '心愿', routines: '日常事项', hobbies: '兴趣爱好', dailytasks: '每日任务'
+    wishes: '心愿', routines: '日常事项', hobbies: '兴趣爱好', dailytasks: '每日任务',
+    ledgerCats: '分类名', ledger: '备注'
   };
   function renameTarget(coll, id, sub, iid) {
     const parent = (S[coll] || []).find(x => x.id === id);
@@ -4154,6 +4372,8 @@
       { label: '新建习惯', icon: 'repeat', hint: '', run: openNewHabit },
       { label: '新建日常事项', icon: 'cycle', hint: '', run: openNewRoutine },
       { label: '新建兴趣', icon: 'heart', hint: '', run: openNewHobby },
+      { label: '记一笔', icon: 'wallet', hint: '', run: openLedgerEntry },
+      { label: '管理记账分类', icon: 'wallet', hint: '', run: openLedgerCats },
       { label: '新建笔记', icon: 'note', hint: 'Markdown', run: () => openMemoEditor() }
     ]);
     palSel = 0;
@@ -4183,6 +4403,8 @@
       { label: '新建习惯', icon: 'repeat', hint: '', run: openNewHabit },
       { label: '新建日常事项', icon: 'cycle', hint: '', run: openNewRoutine },
       { label: '新建兴趣', icon: 'heart', hint: '', run: openNewHobby },
+      { label: '记一笔', icon: 'wallet', hint: '', run: openLedgerEntry },
+      { label: '管理记账分类', icon: 'wallet', hint: '', run: openLedgerCats },
       { label: '新建笔记', icon: 'note', hint: 'Markdown', run: () => openMemoEditor() },
       { label: '回收站', icon: 'trash', hint: '恢复删除', run: openTrash }
     ]);
@@ -4336,6 +4558,7 @@
     if (S.ui.route === 'dailytasks') S.ui.calMonth = S.ui.cursor.slice(0, 7);
     if (S.ui.route === 'trivia') S.ui.triviaDay = S.ui.cursor;
     if (S.ui.route === 'worklog') S.ui.worklogDay = S.ui.cursor;
+    if (S.ui.route === 'ledger') S.ui.ledgerMonth = S.ui.cursor.slice(0, 7);
     save();
     render(true);
   }
@@ -4365,6 +4588,7 @@
         if (S.ui.route === 'dailytasks') S.ui.calMonth = TODAY_K.slice(0, 7);
         if (S.ui.route === 'trivia') S.ui.triviaDay = TODAY_K;
         if (S.ui.route === 'worklog') S.ui.worklogDay = TODAY_K;
+        if (S.ui.route === 'ledger') S.ui.ledgerMonth = TODAY_K.slice(0, 7);
         save(); render(true); break;
 
       case 'daily-toggle':
@@ -4407,6 +4631,66 @@
       case 'note-del': delTrivia(id); break;
 
       case 'wlog-del': delWorklog(id); break;
+
+      case 'led-prev':
+      case 'led-next': {
+        const base = S.ui.ledgerMonth || TODAY_K.slice(0, 7);
+        const d = new Date(Number(base.slice(0, 4)), Number(base.slice(5, 7)) - 1 + (act === 'led-next' ? 1 : -1), 1);
+        S.ui.ledgerMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+        save(); render(false); break;
+      }
+      case 'led-today':
+        S.ui.ledgerMonth = TODAY_K.slice(0, 7);
+        save(); render(false); break;
+      case 'led-new': openLedgerEntry(); break;
+      case 'led-save': {
+        const kind = (document.getElementById('leKind') || {}).value || 'expense';
+        const catId = (document.getElementById('leCat') || {}).value || '';
+        const amount = Number((document.getElementById('leAmount') || {}).value);
+        const date = (document.getElementById('leDate') || {}).value || TODAY_K;
+        const note = ((document.getElementById('leNote') || {}).value || '').trim();
+        if (!catId) { toast('请先添加一个分类'); break; }
+        if (!Number.isFinite(amount) || amount <= 0) { toast('金额要大于 0'); break; }
+        const cat = S.ledgerCats.find(c => c.id === catId);
+        if (!cat || cat.kind !== kind) { toast('分类与类型不匹配，请重新选'); break; }
+        S.ledger.push({ id: uid('lg'), date, kind, catId, amount: Math.round(amount * 100) / 100, note });
+        S.ui.ledgerMonth = date.slice(0, 7);
+        save(); closeModal(); render(false);
+        toast('记下了');
+        break;
+      }
+      case 'led-cats': openLedgerCats(); break;
+      case 'led-cat-create': {
+        const name = ((document.getElementById('lcName') || {}).value || '').trim();
+        const kind = (document.getElementById('lcKind') || {}).value || 'expense';
+        if (!name) { toast('分类名不能为空'); break; }
+        if (S.ledgerCats.some(c => c.name === name && c.kind === kind)) { toast('这个分类已经有了'); break; }
+        S.ledgerCats.push({ id: uid('lc'), name, kind });
+        save(); render(false); openLedgerCats();
+        toast('已添加分类');
+        break;
+      }
+      case 'led-cat-del': {
+        const c = S.ledgerCats.find(x => x.id === id);
+        if (!c) break;
+        const used = S.ledger.filter(e => e.catId === id).length;
+        if (used) { toast(`还有 ${used} 笔流水用「${esc(c.name)}」，不能删除`); break; }
+        askConfirm({
+          title: `删除分类「${c.name}」？`,
+          detail: '没有被使用，删掉后可以从回收站恢复。',
+          okText: '删除',
+          onOk: () => {
+            const idx = S.ledgerCats.indexOf(c);
+            const entry = { id: uid('r'), kind: 'ledgercat', title: c.name, count: 1, idx, items: { ledgerCats: [c] } };
+            S.ledgerCats.splice(idx, 1);
+            pushTrash(entry);
+            save(); render(false); setTimeout(openLedgerCats, 30);
+            toast('已删除分类', '撤销', () => { undoTrash(entry.id); render(false); setTimeout(openLedgerCats, 30); });
+          }
+        });
+        break;
+      }
+      case 'led-del': delLedger(id); break;
 
       case 'memo-new': openMemoEditor(); break;
       case 'memo-open':
@@ -4919,6 +5203,7 @@
           else if (d.drawer === 'routine') drawerRoutine(id);
           else if (d.drawer === 'hobby') drawerHobby(id);
         }
+        if (d.coll === 'ledgerCats') setTimeout(openLedgerCats, 30);
         toast('已改名');
         break;
       }
@@ -5187,7 +5472,7 @@
     }
     // Delete / Backspace：删掉当前选中的待办行或目标行（行本身要能用键盘聚焦）
     if ((e.key === 'Delete' || e.key === 'Backspace') && tag !== 'INPUT' && tag !== 'TEXTAREA' && !e.target.isContentEditable) {
-      const row = e.target.closest ? e.target.closest('[data-act="task-del"], [data-act="note-del"], [data-act="goal-del"]') : null;
+      const row = e.target.closest ? e.target.closest('[data-act="task-del"], [data-act="note-del"], [data-act="goal-del"], [data-act="led-del"]') : null;
       if (row) { e.preventDefault(); row.click(); return; }
     }
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'Space') {
